@@ -1,0 +1,11 @@
+{
+  "title": "Sanskar Bhusal — QA Engineer",
+  "description": "Portfolio of Sanskar Bhusal, a QA Engineer in Nepal focused on software testing, test automation, and web development.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
