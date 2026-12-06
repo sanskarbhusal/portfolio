@@ -38,7 +38,7 @@ Install Chromium once per environment. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
 ## Maintenance
 
 - Keep profile and project claims grounded in verified source material. Consult the local `linkedIn.txt` planning notes when available.
-- Use the original reds `#be2739` and `#8e0000` in the theme. Use SVGs for interface icons in the current portfolio and preserve the published design in the version 0.1 archive.
+- Use the portrait-inspired charcoal and warm gray palette in the current portfolio. Preserve the published design in the version 0.1 archive.
 - Start routine edits in `src/`. Skip dependencies, build output, lockfiles, binary assets, and the archived site's compiled CSS during routine source reviews.
 - Vite copies the version 0.1 archive into `dist/` as static files. Its own `csswatch` script is available for changes to the archived stylesheet.
 - Keep the Figma Make scripts and configuration in version control so Code Layers can reuse the install, preview, and publish setup on reimport. [Figma Git workflow](https://help.figma.com/hc/en-us/articles/44220165255063-Use-Git-with-Figma-Make-and-code-layers#h_01M5X47F86RN1RW0F8565KZHB8)

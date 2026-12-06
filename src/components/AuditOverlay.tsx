@@ -96,9 +96,9 @@ export default function AuditOverlay({
         aria-hidden="true"
         className="fixed inset-x-0 top-0 h-5 border-b border-[var(--accent)] bg-[var(--bg)]"
       >
-        <div className="mx-auto flex h-full max-w-[960px] items-center justify-between border-x border-dashed border-[var(--accent)] px-2 tabular-mono text-[10px] text-[var(--accent-text)]">
+        <div className="portfolio-shell flex h-full items-center justify-between border-x border-dashed border-[var(--accent)] px-2 tabular-mono text-[10px] text-[var(--accent-text)]">
           <span>0px</span>
-          <span>col: max-w 960px</span>
+          <span>Content bounds</span>
           <span>{viewport.width}px</span>
         </div>
       </div>

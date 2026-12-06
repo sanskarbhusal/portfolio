@@ -22,20 +22,75 @@ test('loads bundled fonts and fits desktop, tablet, and mobile without horizonta
     await document.fonts.ready
     const loaded = Array.from(document.fonts).filter((f) => f.status === 'loaded')
     return {
+      productSans: loaded.some((f) => f.family.includes('Product Sans')),
       inter: loaded.some((f) => f.family.includes('Inter')),
       mono: loaded.some((f) => f.family.includes('JetBrains Mono')),
     }
   })
+  expect(fontsReady.productSans).toBe(true)
   expect(fontsReady.inter).toBe(true)
   expect(fontsReady.mono).toBe(true)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /^"?Product Sans/)
 
-  for (const width of [1440, 1024, 768, 390, 320]) {
+  const header = page.getByRole('banner')
+  for (const width of [1920, 1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    const bounds = (await header.boundingBox())!
+    const previousGutter = Math.max(16, Math.min(width * 0.035, 56))
+    const previousContentWidth = Math.min(width - 2 * previousGutter, 1344)
+    const expectedGutter = (width - previousContentWidth) / 2 + 45
+    expect(bounds.x).toBeCloseTo(expectedGutter, 1)
+    expect(width - (bounds.x + bounds.width)).toBeCloseTo(expectedGutter, 1)
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
       `${width}px viewport`,
     ).toBe(width)
+    expect(await page.locator('#work h3, .qa-request').evaluateAll((nodes) =>
+      nodes.every((node) => node.scrollWidth <= node.clientWidth + 1),
+    )).toBe(true)
   }
+})
+
+test('shows a text-only site name and loads the favicon and hero portrait', async ({ page }) => {
+  const favicon = page.locator('head link[rel="icon"]')
+  const name = page.getByRole('banner').getByRole('link', { name: 'Sanskar Bhusal', exact: true })
+  const portrait = page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })
+
+  await expect(name).toHaveText('Sanskar Bhusal')
+  await expect(name.locator('img, svg')).toHaveCount(0)
+  await expect(favicon).toHaveCount(1)
+  const iconWidth = await favicon.evaluate(async (link: HTMLLinkElement) => {
+    const icon = new Image()
+    icon.src = link.href
+    await icon.decode()
+    return icon.naturalWidth
+  })
+  expect(iconWidth).toBeGreaterThan(0)
+  await expect
+    .poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(868)
+})
+
+test('puts experience first and loads sharp local employer logos', async ({ page }) => {
+  const firstNavLink = page.getByRole('navigation', { name: 'Primary' }).getByRole('link').first()
+  await expect(firstNavLink).toHaveAttribute('href', '#experience')
+  await page.getByRole('link', { name: 'View experience' }).click()
+  await expect(page).toHaveURL(/#experience$/)
+  const sectionOrder = await page.locator('main > section').evaluateAll((sections) =>
+    sections.map((section) => section.id).filter(Boolean),
+  )
+  expect(sectionOrder.slice(0, 3)).toEqual(['experience', 'qa', 'work'])
+
+  const experience = page.getByRole('region', { name: 'Experience' })
+  await experience.scrollIntoViewIfNeeded()
+  const logos = experience.locator('article img')
+  await expect(logos).toHaveCount(3)
+  await expect.poll(() => logos.evaluateAll((images: HTMLImageElement[]) =>
+    images.every((image) =>
+      image.naturalWidth >= 3 * image.width &&
+      (image.currentSrc.startsWith('data:') || new URL(image.currentSrc).origin === location.origin),
+    ),
+  )).toBe(true)
 })
 
 test('persists theme and motion controls and renders live NPT + viewport footer telemetry', async ({
@@ -53,38 +108,122 @@ test('persists theme and motion controls and renders live NPT + viewport footer 
   await expect(page.locator('footer')).toContainText('1440×900')
 })
 
-test('expands and collapses project accordion rows cleanly with click and Escape', async ({
+test('keeps the three-column project grid compact when a blurred dialog opens', async ({
   page,
 }) => {
-  const row1 = page.getByRole('button', { name: /01\s+JMessenger/ })
-  const row2 = page.getByRole('button', {
-    name: /02\s+TCP Authentication Server Testing Tool/,
-  })
+  const work = page.getByRole('region', { name: 'I built these to find out' })
+  const cards = work.getByRole('article')
+  await expect(cards).toHaveCount(8)
+  await expect(work.locator('[data-project-illustration]')).toHaveCount(8)
+  const firstCard = await cards.nth(0).boundingBox()
+  const secondCard = await cards.nth(1).boundingBox()
+  const thirdCard = await cards.nth(2).boundingBox()
+  const fourthCard = await cards.nth(3).boundingBox()
+  expect(secondCard!.y).toBe(firstCard!.y)
+  expect(secondCard!.x).toBeGreaterThan(firstCard!.x)
+  expect(thirdCard!.y).toBe(firstCard!.y)
+  expect(thirdCard!.x).toBeGreaterThan(secondCard!.x)
+  expect(fourthCard!.y).toBeGreaterThan(firstCard!.y)
 
-  await row1.click()
-  await expect(row1).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByRole('link', { name: /Repo/ })).toHaveCount(1)
-  await expect(page.getByRole('link', { name: /Live/ })).toHaveCount(1)
+  await page.setViewportSize({ width: 390, height: 900 })
+  const firstMobile = await cards.nth(0).boundingBox()
+  const secondMobile = await cards.nth(1).boundingBox()
+  expect(secondMobile!.x).toBeGreaterThan(firstMobile!.x)
+  expect(secondMobile!.y).toBe(firstMobile!.y)
+  await page.setViewportSize({ width: 1440, height: 900 })
 
-  // Expanding row 2 collapses row 1
-  await row2.click()
-  await expect(row2).toHaveAttribute('aria-expanded', 'true')
-  await expect(row1).toHaveAttribute('aria-expanded', 'false')
-  const tcpPanel = page.getByRole('region', { name: /TCP Authentication Server/ })
-  await expect(tcpPanel.getByRole('link')).toHaveCount(0)
+  const chatCard = work.getByRole('button', { name: 'JMessenger', exact: true })
+  const tcpCard = work.getByRole('button', { name: 'TCP Authentication Server Testing Tool', exact: true })
+  const workSection = page.locator('#work')
+  const sectionHeight = (await workSection.boundingBox())!.height
+  expect(sectionHeight).toBeLessThan(750)
 
-  // Escape collapses the open row
-  await page.keyboard.press('Escape')
-  await expect(row2).toHaveAttribute('aria-expanded', 'false')
+  await chatCard.press('Enter')
+  const chatDialog = page.getByRole('dialog', { name: 'JMessenger', exact: true })
+  await expect(chatDialog.getByRole('heading', { name: 'It started on the desktop' })).toBeVisible()
+  await expect(chatDialog.getByRole('button', { name: 'Close project details' })).toBeFocused()
+  await expect(chatDialog.getByRole('link', { name: 'Live site' })).toBeVisible()
+  expect(await chatDialog.evaluate((dialog) => getComputedStyle(dialog, '::backdrop').backdropFilter)).toBe('blur(7px)')
+  expect((await workSection.boundingBox())!.height).toBe(sectionHeight)
+
+  await chatDialog.getByRole('link', { name: 'Repository' }).press('Escape')
+  await expect(chatDialog).toHaveCount(0)
+  await expect(chatCard).toBeFocused()
+
+  await tcpCard.click()
+  const tcpDialog = page.getByRole('dialog', { name: 'TCP Authentication Server Testing Tool' })
+  await expect(tcpDialog).toBeVisible()
+  await expect(tcpDialog.getByRole('link')).toHaveCount(0)
+  await page.mouse.click(8, 8)
+  await expect(tcpDialog).toHaveCount(0)
+  await expect(tcpCard).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 900 })
+  const mobileHeight = (await workSection.boundingBox())!.height
+  await chatCard.click()
+  await expect(chatDialog).toBeVisible()
+  expect((await workSection.boundingBox())!.height).toBe(mobileHeight)
+  await chatDialog.getByRole('button', { name: 'Close project details' }).click()
+  await expect(chatCard).toBeFocused()
 })
 
 test('uses SVG arrows and avoids emoji glyphs in the current portfolio', async ({ page }) => {
   const emojiOrArrow = /[\p{Emoji_Presentation}\u2190-\u21ff\ufe0f]/u
-  const workLink = page.getByRole('link', { name: 'View selected work' })
+  const workLink = page.getByRole('link', { name: 'Try a QA check' })
   const backToTop = page.getByRole('button', { name: 'Back to top' })
   await expect(workLink.locator('svg')).toHaveCount(1)
   await expect(backToTop.locator('svg')).toHaveCount(1)
   await expect(page.locator('body')).not.toContainText(emojiOrArrow)
+})
+
+test('demonstrates keyboard focus returning to a disclosure in the QA case studies', async ({
+  page,
+}) => {
+  await page.getByRole('link', { name: 'Try a QA check' }).click()
+  await expect(page).toHaveURL(/#qa$/)
+  const cases = page.getByRole('region', { name: 'QA case studies' })
+  await expect(cases.getByRole('article')).toHaveCount(2)
+  const keyboard = cases.getByRole('article').filter({ hasText: 'Where did focus go?' })
+
+  await keyboard.getByRole('button', { name: 'Track focus with Audit UI' }).click()
+  await keyboard.getByRole('button', { name: 'Replay the bug' }).click()
+  await expect(keyboard.getByRole('status')).toHaveText('Escape closes the panel. Focus is lost.')
+  await expect(keyboard.getByRole('status')).toHaveText('Escape closes the panel. Focus returns to the project button.')
+  await keyboard.getByRole('button', { name: 'Try it yourself' }).click()
+  await page.keyboard.press('Tab')
+  const trigger = keyboard.getByRole('button', { name: 'Test notes' })
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(keyboard.getByRole('link', { name: 'Open the project cards' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).toBeFocused()
+  await expect(keyboard.getByRole('status')).toHaveText('Passed. Notes closed and focus returned.')
+  await expect(page.getByLabel('UI Audit telemetry').locator('[data-audit-focus]')).toHaveText(
+    '<button> Test notes',
+  )
+
+  await trigger.click()
+  await keyboard.getByRole('button', { name: 'Close and check focus' }).click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger).toBeFocused()
+})
+
+test('shows both focus outcomes and the sample request results with reduced motion', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const keyboard = page.getByRole('article').filter({ hasText: 'Where did focus go?' })
+  await keyboard.getByRole('button', { name: 'Replay the bug' }).click()
+  await expect(keyboard.getByRole('status')).toContainText('Focus is lost.')
+  await expect(keyboard.getByRole('status')).toContainText('Focus returns to the project button.')
+
+  const replay = page.getByRole('article').filter({ hasText: 'When requests arrive together' })
+  await replay.getByRole('button', { name: 'Run sample' }).click()
+  await expect(replay.getByText('Success', { exact: true })).toHaveCount(2)
+  await expect(replay.getByText('Server error', { exact: true })).toBeVisible()
+  await expect(replay.getByRole('status')).toHaveText('2 successful responses. Stopped at the first error.')
 })
 
 test('preserves the published portfolio archive and its local assets', async ({ page }) => {
@@ -116,11 +255,23 @@ test('[Audit UI] reveals live viewport, focus tracker, and landmark labels', asy
   await expect(page.getByText('<main>', { exact: true })).toBeVisible()
   await expect(page.getByText('<footer>', { exact: true })).toBeVisible()
 
+  const header = (await page.getByRole('banner').boundingBox())!
+  expect(header.width).toBeGreaterThan(1200)
+  for (const section of [
+    page.getByRole('main'),
+    page.getByRole('contentinfo'),
+    page.locator('[data-audit-ruler] .portfolio-shell'),
+  ]) {
+    const bounds = (await section.boundingBox())!
+    expect(bounds.x).toBeCloseTo(header.x)
+    expect(bounds.width).toBeCloseTo(header.width)
+  }
+
   // Live active focus tracker updates on keyboard focus
-  await page.getByRole('button', { name: /01\s+JMessenger/ }).focus()
+  await page.getByRole('button', { name: 'JMessenger', exact: true }).focus()
   await expect(hud.locator('[data-audit-focus]')).toContainText('JMessenger')
 
-  // Escape exits Audit UI when no accordion row is open
+  // Escape exits Audit UI when no project dialog is open.
   await page.keyboard.press('Escape')
   await expect(hud).not.toBeVisible()
 })
@@ -154,16 +305,20 @@ async function auditA11y(page: Page, contextLabel: string) {
   ).toEqual([])
 }
 
-test('passes WCAG 2.2 AA axe-core checks in Light, Dark, Expanded, and Audit modes', async ({
+test('passes WCAG 2.2 AA axe-core checks in light, dark, dialog, and Audit UI states', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await auditA11y(page, 'Light default')
 
-  await page.getByRole('button', { name: /01\s+JMessenger/ }).click()
   await page.getByRole('button', { name: '[Audit UI]' }).click()
-  await auditA11y(page, 'Light + Expanded + Audit UI')
+  await page.getByRole('button', { name: 'JMessenger', exact: true }).click()
+  await auditA11y(page, 'Light + Project dialog + Audit UI')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: '[Audit UI: On]' })).toBeVisible()
 
   await page.getByRole('button', { name: '[Theme: Light]' }).click()
-  await auditA11y(page, 'Dark + Expanded + Audit UI')
+  await page.getByRole('button', { name: 'Try it yourself' }).click()
+  await page.getByRole('button', { name: 'Test notes' }).click()
+  await auditA11y(page, 'Dark + Keyboard check open + Audit UI')
 })

@@ -4,8 +4,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import { ArrowDown, ArrowUp, ArrowUpRight, Copy } from 'lucide-react'
 import AuditOverlay from './components/AuditOverlay'
-import ProjectPreviewCard from './components/ProjectPreviewCard'
-import WorkRow from './components/WorkRow'
+import ProjectCard from './components/ProjectCard'
+import ProjectDialog from './components/ProjectDialog'
+import QaCaseStudies from './components/QaCaseStudies'
 import {
   EDUCATION,
   EXPERIENCE,
@@ -99,8 +100,7 @@ export default function App() {
   const motionEnabled = !systemReducedMotion && !userReducedMotion
 
   const [auditMode, setAuditMode] = useState(false)
-  const [openProjectId, setOpenProjectId] = useState<ProjectItem['id'] | null>(null)
-  const [hoveredProject, setHoveredProject] = useState<ProjectItem | null>(null)
+  const [activeProject, setActiveProject] = useState<ProjectItem | null>(null)
   const [emailCopied, setEmailCopied] = useState(false)
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1440,
@@ -143,19 +143,16 @@ export default function App() {
   // Clean up email copy timeout
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
 
-  // Keyboard Escape handling: collapse open accordion row first, or exit Audit UI
+  // The project dialog handles Escape while it is open.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (openProjectId !== null) {
-        setOpenProjectId(null)
-      } else if (auditMode) {
+      if (e.key === 'Escape' && !activeProject && auditMode) {
         setAuditMode(false)
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [openProjectId, auditMode])
+  }, [activeProject, auditMode])
 
   // GSAP Animation #1 (Hero Mask Reveal) & #2 (ScrollTrigger Hairline Draw-In)
   useEffect(() => {
@@ -173,6 +170,9 @@ export default function App() {
         (context) => {
           const shouldAnimate = motionEnabled && !context.conditions?.reduced
           const heroLines = gsap.utils.toArray<HTMLElement>('.hero-mask-line')
+          const heroDetails = gsap.utils.toArray<HTMLElement>('[data-hero-reveal]')
+          const portrait = root.querySelector<HTMLElement>('[data-hero-portrait]')
+          const experienceProgress = root.querySelector<HTMLElement>('[data-experience-progress]')
           const hairlines = gsap.utils.toArray<HTMLElement>('[data-hairline]')
 
           if (!shouldAnimate) {
@@ -184,18 +184,36 @@ export default function App() {
 
           // 1. Hero Mask Reveal (runs once on initial load)
           if (!heroAnimatedRef.current) {
-            gsap.fromTo(
-              heroLines,
-              { yPercent: 110 },
-              {
+            const entrance = gsap.timeline({
+              onComplete: () => {
+                heroAnimatedRef.current = true
+              },
+            })
+            entrance
+              .fromTo(heroLines, { yPercent: 110 }, {
                 yPercent: 0,
                 duration: 0.9,
                 stagger: 0.08,
                 ease: 'power4.out',
                 clearProps: 'transform',
-              },
-            )
-            heroAnimatedRef.current = true
+              })
+              .fromTo(heroDetails, { opacity: 0, y: 14 }, {
+                opacity: 1,
+                y: 0,
+                duration: 0.68,
+                stagger: 0.1,
+                ease: 'power2.out',
+                clearProps: 'opacity,transform',
+              }, 0.24)
+
+            if (portrait) {
+              entrance.fromTo(
+                portrait,
+                { clipPath: 'inset(11% 0 11% 22%)', x: 14, opacity: 0 },
+                { clipPath: 'inset(0% 0% 0% 0%)', x: 0, opacity: 1, duration: 0.9, ease: 'power3.out', clearProps: 'clipPath,transform,opacity' },
+                0.02,
+              )
+            }
           } else {
             gsap.set(heroLines, { yPercent: 0, clearProps: 'transform' })
           }
@@ -218,6 +236,20 @@ export default function App() {
               },
             )
           })
+
+          if (experienceProgress) {
+            gsap.fromTo(experienceProgress, { scaleY: 0 }, {
+              scaleY: 1,
+              ease: 'none',
+              transformOrigin: 'top',
+              scrollTrigger: {
+                trigger: experienceProgress.parentElement ?? undefined,
+                start: 'top 82%',
+                end: 'bottom 55%',
+                scrub: 0.35,
+              },
+            })
+          }
         },
       )
     }, root)
@@ -261,7 +293,7 @@ export default function App() {
         Skip to content
       </a>
 
-      <div className="mx-auto max-w-[960px] px-5 sm:px-8">
+      <div className="portfolio-shell">
         {/* 1. Minimal Top Bar */}
         <header
           data-landmark="header"
@@ -275,16 +307,16 @@ export default function App() {
 
           <a
             href="#top"
-            className="w-fit text-sm font-semibold tracking-[-0.02em] text-[var(--accent-text)] transition-colors hover:text-[var(--ink)]"
+            className="font-display w-fit text-base font-bold tracking-[-0.025em] text-[var(--ink)] transition-colors hover:text-[var(--accent-text)] sm:text-lg"
           >
-            {SITE_PROFILE.wordmark}
+            {SITE_PROFILE.name}
           </a>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
             <nav
               aria-label="Primary"
               data-landmark="nav"
-              className="flex items-center gap-5 text-sm text-[var(--muted)]"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--muted)] sm:gap-x-5"
             >
               {auditMode && (
                 <span className="landmark-label" aria-hidden="true">
@@ -292,22 +324,22 @@ export default function App() {
                 </span>
               )}
               <a
-                href="#work"
-                className="transition-colors hover:text-[var(--ink)]"
-              >
-                work
-              </a>
-              <a
                 href="#experience"
                 className="transition-colors hover:text-[var(--ink)]"
               >
                 experience
               </a>
               <a
+                href="#qa"
+                className="transition-colors hover:text-[var(--ink)]"
+              >
+                QA work
+              </a>
+              <a
                 href="#about"
                 className="transition-colors hover:text-[var(--ink)]"
               >
-                about
+                background
               </a>
               <a
                 href="#contact"
@@ -379,37 +411,48 @@ export default function App() {
           {/* 2. Hero */}
           <section
             aria-labelledby="hero-heading"
-            className="grid items-center gap-9 py-16 sm:py-24 md:grid-cols-[minmax(0,1fr)_minmax(0,0.6fr)] md:gap-8 lg:gap-12 lg:py-28"
+            className="grid items-center gap-8 py-10 sm:py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,0.66fr)] md:gap-9"
           >
             <div>
               <h1
                 id="hero-heading"
-                className="text-[clamp(2.25rem,5.4vw,4rem)] font-medium leading-[1.06] tracking-[-0.03em] text-[var(--ink)]"
+                className="text-[clamp(2.65rem,6.3vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.045em] text-[var(--ink)]"
               >
                 <span className="block overflow-hidden pb-[0.06em]">
                   <span className="hero-mask-line block">{SITE_PROFILE.name}</span>
                 </span>
-                <span className="block overflow-hidden pb-[0.08em] text-[var(--accent-text)]">
+                <span className="block overflow-hidden pb-[0.08em] text-[0.78em] text-[var(--accent-text)]">
                   <span className="hero-mask-line block">
                     {SITE_PROFILE.role}
                   </span>
                 </span>
               </h1>
 
-              <p className="mt-6 max-w-[540px] text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-                I work in quality assurance at Recruitable ATS in Nepal. I focus on
-                practical software testing and test automation, and I build with
-                TypeScript and JavaScript.
-              </p>
+              <div data-hero-reveal className="mt-5 max-w-[30rem] border-l border-[var(--accent)] pl-4 text-sm leading-relaxed sm:text-base">
+                <p className="font-display text-lg font-bold sm:text-xl">I want to know what happens after it works once.</p>
+                <p className="mt-2 text-[var(--muted)]">
+                  I test an applicant tracking system at <strong className="font-semibold text-[var(--ink)]">Recruitable ATS</strong>.
+                  I’ve worked on smoke checks, user flows, and test automation.
+                </p>
+              </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm font-medium">
-                <a
-                  href="#work"
-                  className="inline-flex items-center gap-2 rounded-md bg-[var(--action-bg)] px-4 py-2.5 text-white transition-colors hover:bg-[var(--action-hover)]"
-                >
-                  View selected work
-                  <ArrowDown size={16} aria-hidden="true" />
-                </a>
+              <div data-hero-reveal className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm font-medium">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                  <a
+                    href="#experience"
+                    className="inline-flex items-center gap-2 rounded-md bg-[var(--action-bg)] px-4 py-2.5 text-[var(--action-text)] transition-colors hover:bg-[var(--action-hover)]"
+                  >
+                    View experience
+                    <ArrowDown size={16} aria-hidden="true" />
+                  </a>
+                  <a
+                    href="#qa"
+                    className="inline-flex items-center gap-1.5 text-[var(--accent-text)] underline underline-offset-4 hover:text-[var(--ink)]"
+                  >
+                    Try a QA check
+                    <ArrowDown size={14} aria-hidden="true" />
+                  </a>
+                </div>
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                   <a
@@ -451,92 +494,99 @@ export default function App() {
               </div>
             </div>
 
-            <div className="aspect-square w-full max-w-[15rem] justify-self-center overflow-hidden rounded-full border border-[var(--hairline)] bg-[radial-gradient(circle_at_50%_70%,var(--accent-tint),var(--surface)_75%)] md:max-w-[20rem] md:justify-self-end">
-              <img
-                src={`${import.meta.env.BASE_URL}version-0.1/assets/me.png`}
-                alt="Portrait of Sanskar Bhusal"
-                className="size-full object-cover"
-              />
-            </div>
+            <figure data-hero-portrait className="portfolio-portrait w-full max-w-[10rem] justify-self-end sm:max-w-[14rem] md:max-w-[19rem] lg:max-w-[22rem]">
+              <div className="portfolio-portrait-image overflow-hidden">
+                <img
+                  src={`${import.meta.env.BASE_URL}hero-portrait.webp`}
+                  alt="Portrait of Sanskar Bhusal"
+                  width="1085"
+                  height="1450"
+                  fetchPriority="high"
+                  className="size-full object-cover object-top"
+                />
+              </div>
+            </figure>
           </section>
 
-          {/* 4. Experience (Verified Timeline) */}
           <section
             id="experience"
             aria-labelledby="experience-heading"
-            className="py-16 sm:py-20"
+            className="border-t border-[var(--hairline)] py-10 sm:py-14"
           >
             <h2
               id="experience-heading"
-              className="mb-8 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent-text)]"
+              className="mb-7 text-3xl font-bold tracking-[-0.03em]"
             >
               Experience
             </h2>
 
-            <div className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
-              {EXPERIENCE.map((item) => (
+            <div className="experience-timeline relative grid gap-5 sm:gap-6">
+              <span aria-hidden="true" className="experience-line" />
+              <span aria-hidden="true" data-experience-progress className="experience-line" />
+              {EXPERIENCE.map((item, index) => (
                 <article
                   key={item.id}
-                  className="grid grid-cols-1 gap-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-10"
+                  className="relative grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-x-3.5 sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-5"
                 >
-                  <div>
-                    <p className="tabular-mono text-xs text-[var(--muted)]">
-                      {item.dates}
-                    </p>
-                    <h3 className="mt-2 text-base font-medium tracking-[-0.02em] text-[var(--ink)] sm:text-[17px]">
-                      {item.role}
-                    </h3>
-                    <p className="mt-1 text-sm text-[var(--muted)]">
-                      {item.company}
-                    </p>
-                  </div>
+                  <span className="mt-2 block size-12 rounded-lg border border-[var(--hairline)] bg-white p-1.5 sm:size-14">
+                    <img
+                      src={item.companyLogo}
+                      alt=""
+                      width="42"
+                      height="42"
+                      loading="lazy"
+                      className="size-full object-contain"
+                    />
+                  </span>
+                  <div className={`grid gap-3 px-3 py-3 md:grid-cols-2 md:items-center md:px-5 ${
+                    index === 0
+                      ? 'rounded-xl border border-[var(--hairline)] bg-[var(--surface)] sm:py-5'
+                      : 'border-t border-[var(--hairline)]'
+                  }`}>
+                    <div className="min-w-0">
+                      <h3 className={`font-bold tracking-[-0.02em] ${index === 0 ? 'text-xl sm:text-2xl' : 'text-lg'}`}>
+                        {item.company}
+                      </h3>
+                      <p className="mt-0.5 text-sm text-[var(--ink)]">{item.role}</p>
+                      <p className="mt-1 tabular-mono text-xs text-[var(--muted)]">
+                        {item.dates}
+                      </p>
+                    </div>
 
-                  <div className="space-y-2 text-sm leading-relaxed text-[var(--muted)]">
-                    <p className="tabular-mono text-xs">{item.location}</p>
-                    {item.details.map((detail) => (
-                      <p key={detail}>{detail}</p>
-                    ))}
+                    <div className="space-y-1 text-sm leading-relaxed text-[var(--muted)]">
+                      {item.details.map((detail) => <p key={detail}>{detail}</p>)}
+                      <p className="tabular-mono text-xs">{item.location}</p>
+                    </div>
                   </div>
                 </article>
               ))}
             </div>
           </section>
 
-          {/* Animated 1px Hairline Divider */}
-          <div
-            data-hairline
-            className="h-px w-full bg-[var(--hairline)]"
-            aria-hidden="true"
+          <QaCaseStudies
+            auditMode={auditMode}
+            motionEnabled={motionEnabled}
+            onToggleAudit={() => setAuditMode((prev) => !prev)}
           />
 
-          {/* 3. Selected Work (Numbered Interactive Index Rows) */}
           <section
             id="work"
             aria-labelledby="work-heading"
-            className="py-16 sm:py-20"
+            className="py-8 sm:py-11"
           >
             <h2
               id="work-heading"
-              className="mb-8 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent-text)]"
+              className="mb-4 text-3xl font-bold tracking-[-0.03em] sm:mb-5"
             >
-              Selected Work
+              I built these to find out
             </h2>
 
-            <div className="border-t border-[var(--hairline)]">
-              {PROJECTS.map((project, index) => (
-                <WorkRow
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3">
+              {PROJECTS.map((project) => (
+                <ProjectCard
                   key={project.id}
                   project={project}
-                  index={index + 1}
-                  isOpen={openProjectId === project.id}
-                  motionEnabled={motionEnabled}
-                  onToggle={() =>
-                    setOpenProjectId((prev) =>
-                      prev === project.id ? null : project.id,
-                    )
-                  }
-                  onHoverStart={(item) => setHoveredProject(item)}
-                  onHoverEnd={() => setHoveredProject(null)}
+                  onOpen={() => setActiveProject(project)}
                 />
               ))}
             </div>
@@ -549,7 +599,6 @@ export default function App() {
             aria-hidden="true"
           />
 
-          {/* 4. About & Stack (Compact 2-Column Editorial Split) */}
           <section
             id="about"
             aria-labelledby="about-heading"
@@ -557,21 +606,21 @@ export default function App() {
           >
             <h2
               id="about-heading"
-              className="mb-10 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent-text)]"
+              className="mb-8 text-3xl font-bold tracking-[-0.03em]"
             >
-              About &amp; Stack
+              From embedded code to browser tests
             </h2>
 
             <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-10">
               <div className="space-y-6 text-sm leading-relaxed text-[var(--muted)] md:col-span-6 sm:text-[15px]">
                 <p className="text-[var(--ink)]">
-                  Outside work, I build small web applications and Java tools,
-                  explore open-source software, and experiment with Linux on
-                  inexpensive hardware.
+                  What I look at depends on what failed. When keyboard focus disappears, I look in
+                  the browser. When a balance is wrong, I want to see the entries behind it. Outside
+                  work, I’ve tried running Linux on a TV box to see what it could handle.
                 </p>
 
                 <div className="border-t border-[var(--hairline)] pt-5">
-                  <h3 className="tabular-mono text-xs text-[var(--accent-text)]">
+                  <h3 className="text-base font-bold text-[var(--accent-text)]">
                     Education
                   </h3>
                   <p className="mt-2 font-medium text-[var(--ink)]">
@@ -584,14 +633,13 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Right Column: Clean typographic index */}
               <div className="divide-y divide-[var(--hairline)] border-t border-b border-[var(--hairline)] md:col-span-6">
                 {STACK_GROUPS.map((group) => (
                   <div
                     key={group.category}
                     className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:gap-4"
                   >
-                    <h3 className="tabular-mono text-xs text-[var(--muted)]">
+                    <h3 className="text-sm font-bold text-[var(--muted)]">
                       {group.category}
                     </h3>
                     <p className="text-sm leading-relaxed text-[var(--ink)]">
@@ -676,11 +724,9 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Desktop Floating Magnetic Preview (GSAP quickTo) */}
-      <ProjectPreviewCard
-        project={hoveredProject}
-        motionEnabled={motionEnabled}
-      />
+      {activeProject && (
+        <ProjectDialog key={activeProject.id} project={activeProject} onClose={() => setActiveProject(null)} />
+      )}
 
       {/* QA Stress-Test [Audit UI] Overlay */}
       <AuditOverlay

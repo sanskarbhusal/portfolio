@@ -1,17 +1,16 @@
+import bajraLogo from '../assets/employers/bajra.png'
+import nandiLogo from '../assets/employers/nandi.png'
+import recruitableLogo from '../assets/employers/recruitable.jpeg'
+
 export interface ProjectItem {
   id: string
   title: string
   focus: string
   year?: string
   stack: string[]
-  whatIBuilt: string
-  takeaway: string
+  details: { heading: string; text: string }[]
   repoUrl?: string
   liveUrl?: string
-  preview: {
-    label: string
-    lines: string[]
-  }
 }
 
 interface StackGroup {
@@ -23,6 +22,7 @@ interface ExperienceItem {
   id: string
   role: string
   company: string
+  companyLogo: string
   dates: string
   location: string
   details: string[]
@@ -30,7 +30,6 @@ interface ExperienceItem {
 
 export const SITE_PROFILE = {
   name: 'Sanskar Bhusal',
-  wordmark: 'sanskar bhusal',
   role: 'QA Engineer',
   email: 'contact@sanskarbhusal.com.np',
   github: 'https://github.com/sanskarbhusal',
@@ -43,25 +42,28 @@ export const EXPERIENCE: ExperienceItem[] = [
     id: 'recruitable-ats',
     role: 'Quality Assurance Engineer',
     company: 'Recruitable ATS',
+    companyLogo: recruitableLogo,
     dates: 'Aug 2026 — Present',
     location: 'Lalitpur District, Nepal · On-site',
-    details: ['Full-time QA role on an applicant tracking system.'],
+    details: ['I work full time on quality assurance for an applicant tracking system.'],
   },
   {
     id: 'nandi-solutions',
     role: 'Quality Assurance Intern',
     company: 'Nandi Solutions',
+    companyLogo: nandiLogo,
     dates: 'Jun 2026 — Aug 2026',
     location: 'Kathmandu, Bagmati, Nepal · On-site',
-    details: ['Worked on sanity, smoke, and flow testing alongside test automation.'],
+    details: ['I ran smoke and sanity checks, tested user flows, and worked on test automation.'],
   },
   {
     id: 'bajra-technologies',
     role: 'QA Trainee',
     company: 'Bajra Technologies',
+    companyLogo: bajraLogo,
     dates: 'Nov 2025 — Jan 2026',
     location: 'Kathmandu District, Nepal · On-site',
-    details: ['Explored QA tooling including JMeter and Appium.'],
+    details: ['I spent part of my QA training getting familiar with JMeter and Appium.'],
   },
 ]
 
@@ -70,150 +72,166 @@ export const EDUCATION = {
   qualification: 'Bachelor of Engineering (BE), Computer Engineering',
   dates: 'Sep 2021 — Oct 2025',
   description:
-    'I explored embedded programming, databases, and desktop applications before focusing on web development and software quality.',
+    'I studied embedded programming and databases and explored desktop applications. That background gave me more places to look when I started testing web software.',
 } as const
 
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'jmessenger',
     title: 'JMessenger',
-    focus: 'Desktop-to-web chat application',
+    focus: 'A Java chat app moved to the web',
     stack: ['Java', 'Web development'],
-    whatIBuilt:
-      'JMessenger grew from a Java desktop chat application into a web project. I released the desktop version under the GPL v3.0 license and iterated on the web interface.',
-    takeaway:
-      'I refactored the web layout to work across screen sizes and explored how AI-assisted replies could fit into the interface.',
+    details: [
+      {
+        heading: 'It started on the desktop',
+        text: 'I released the Java chat client under GPL v3.0, then took the interface to the browser.',
+      },
+      {
+        heading: 'The chat window had to shrink',
+        text: 'I reworked the layout for different screen sizes and explored where AI-assisted replies could fit in a conversation.',
+      },
+    ],
     repoUrl: 'https://github.com/sanskarbhusal/jmessenger_web',
     liveUrl: 'https://chat.sanskarbhusal.com.np',
-    preview: {
-      label: 'Chat application',
-      lines: ['Java desktop version', 'Responsive web interface', 'GPL v3.0 desktop release'],
-    },
   },
   {
     id: 'tcp-server-testing',
     title: 'TCP Authentication Server Testing Tool',
-    focus: 'Java concurrency experiment',
+    focus: 'Checking what happens when requests overlap',
     stack: ['Java', 'TCP'],
-    whatIBuilt:
-      'I built a Java tool to observe how a multithreaded TCP authentication server responded to concurrent requests.',
-    takeaway:
-      'The tool counted successful responses and stopped at the first server error. I used it to explore server behavior under concurrent activity.',
-    preview: {
-      label: 'Concurrency experiment',
-      lines: ['Concurrent requests', 'Successful responses counted', 'Stop on server error'],
-    },
+    details: [
+      {
+        heading: 'What if the requests arrive together?',
+        text: 'I wrote a Java tool to watch how a multithreaded TCP authentication server handled concurrent requests.',
+      },
+      {
+        heading: 'The first error ends the run',
+        text: 'The tool counts successful responses until the server reports an error. That gave me a clear point to stop and inspect the behavior.',
+      },
+    ],
   },
   {
     id: 'armbian-tv-box',
     title: 'Linux on an Android TV Box',
-    focus: 'Linux and hardware experiment',
+    focus: 'Trying to host a test server on 1 GB of RAM',
     stack: ['Linux', 'Armbian'],
-    whatIBuilt:
-      'I repurposed an Android TV box with an RK3229 processor and 1 GB of RAM to explore running an Armbian server image.',
-    takeaway:
-      'The experiment let me explore whether inexpensive hardware could support a small, self-hosted environment for testing side projects.',
-    preview: {
-      label: 'Linux and hardware',
-      lines: ['RK3229 processor', '1 GB RAM', 'Armbian server image'],
-    },
+    details: [
+      {
+        heading: 'The hardware was a TV box',
+        text: 'It had an RK3229 processor and 1 GB of RAM. I tried running an Armbian server image on it.',
+      },
+      {
+        heading: 'I wanted somewhere to test side projects',
+        text: 'The experiment started with a practical question. Could a device that small serve as a self-hosted test environment?',
+      },
+    ],
   },
   {
     id: 'number-guessing',
     title: 'Number Guessing Game',
-    focus: 'Early web development project',
+    focus: 'An early browser game I published',
     stack: [],
-    whatIBuilt:
-      'I built a browser game where the player tries to guess a number. It was one of my early web development projects.',
-    takeaway:
-      'The game gave me practice building a small interactive experience and taking it from local development to a deployed site.',
+    details: [
+      {
+        heading: 'One input, one guess',
+        text: 'I built a small game around a simple interaction. Enter a number and the page responds to your guess.',
+      },
+      {
+        heading: 'Getting it off my machine',
+        text: 'It was an early chance to take a browser project all the way from local development to a live site.',
+      },
+    ],
     liveUrl: 'https://game.sanskarbhusal.com.np',
-    preview: {
-      label: 'Browser game',
-      lines: ['Interactive guessing game', 'Published as a web project'],
-    },
   },
   {
     id: 'clarity',
     title: 'Clarity',
-    focus: 'Full-stack expense tracker',
+    focus: 'Expense tracking with separate accounts',
     year: '2025',
     stack: ['React', 'Tailwind', 'Node.js', 'Express', 'PostgreSQL'],
-    whatIBuilt:
-      'A personal expense tracker with authenticated accounts, categorized entries, and balance summaries backed by PostgreSQL.',
-    takeaway:
-      'The main testing concerns are decimal precision, invalid amounts, account isolation, and consistent database state during regressions.',
+    details: [
+      {
+        heading: 'The balance starts with the entries',
+        text: 'Clarity lets people sign in, categorize expenses, and see balance summaries from records stored in PostgreSQL.',
+      },
+      {
+        heading: 'Cents and account boundaries',
+        text: 'I’d check that cents stay exact, a rejected amount leaves the balance alone, and each account can see only its own entries.',
+      },
+    ],
     repoUrl: 'https://github.com/sanskarbhusal/clarity',
     liveUrl: 'https://clarity.sanskarbhusal.com.np',
-    preview: {
-      label: 'Expense tracker',
-      lines: ['Decimal precision', 'Input validation', 'Account isolation'],
-    },
   },
   {
     id: 'space-invaders',
     title: 'Space Invaders',
-    focus: 'Browser arcade game',
+    focus: 'Keyboard controls, collisions, and scoring',
     year: '2025',
     stack: ['HTML', 'CSS', 'JavaScript'],
-    whatIBuilt:
-      'I built a browser version of Space Invaders in plain JavaScript with enemy movement, collision detection, and score tracking.',
-    takeaway:
-      'Collision boundaries, changes in frame rate, and keyboard input after focus loss are the most useful scenarios to check.',
+    details: [
+      {
+        heading: 'The game runs in plain JavaScript',
+        text: 'I built enemy movement, hit detection, and a score counter for the browser.',
+      },
+      {
+        heading: 'When a hit barely counts',
+        text: 'I’d try collisions at the edges, then see how the game responds when the frame rate changes or the page loses keyboard focus.',
+      },
+    ],
     repoUrl:
       'https://git.bajratechnologies.com/j-25-11/J-25-11-QA/sanskar-bhusal/space-invader',
     liveUrl:
       'https://j-25-11.pages.bajratechnologies.com/J-25-11-QA/sanskar-bhusal/space-invader/',
-    preview: {
-      label: 'Game mechanics',
-      lines: ['Collision detection', 'Frame timing', 'Keyboard input'],
-    },
   },
   {
     id: 'bash-address-book',
     title: 'Bash Address Book',
-    focus: 'Command-line utility',
+    focus: 'Editing contacts from the terminal',
     year: '2025',
     stack: ['Linux', 'Bash'],
-    whatIBuilt:
-      'I built a terminal address book for adding, finding, editing, and deleting contacts in a local file.',
-    takeaway:
-      'Input validation, reliable file updates, and predictable exit codes are the important checks for this small command-line tool.',
+    details: [
+      {
+        heading: 'The contacts live in a file',
+        text: 'I wrote a Bash tool to add, find, edit, and delete them from the terminal.',
+      },
+      {
+        heading: 'What does the command leave behind?',
+        text: 'I’d check the exit code and the file after both a valid edit and a malformed input.',
+      },
+    ],
     repoUrl: 'https://git.bajratechnologies.com/j-25-11/J-25-11-QA/sanskar-bhusal/address-book',
-    preview: {
-      label: 'Command-line utility',
-      lines: ['Contact records', 'File updates', 'Exit codes'],
-    },
   },
   {
     id: 'figma-design-challenge',
     title: 'Figma Design Challenge',
-    focus: 'HTML and CSS implementation',
+    focus: 'Turning a Figma design into HTML and CSS',
     stack: ['HTML', 'CSS', 'Figma'],
-    whatIBuilt:
-      'I translated a provided Figma design into a web page using plain HTML and CSS.',
-    takeaway:
-      'The challenge gave me practice matching the spacing, typography, and layout of a design in the browser.',
+    details: [
+      {
+        heading: 'Taking the design into the browser',
+        text: 'I built the page in plain HTML and CSS using the Figma file as the reference.',
+      },
+      {
+        heading: 'The spaces matter as much as the type',
+        text: 'I paid attention to how the browser rendered the spacing, typography, and page layout compared with the design.',
+      },
+    ],
     repoUrl: 'https://github.com/sanskarbhusal/design-challenge',
     liveUrl: 'https://design-challenge.sanskarbhusal.com.np',
-    preview: {
-      label: 'Design implementation',
-      lines: ['Figma reference', 'HTML structure', 'CSS layout and typography'],
-    },
   },
 ]
 
 export const STACK_GROUPS: StackGroup[] = [
   {
-    category: 'Testing & QA',
+    category: 'Checking behavior',
     items: ['Sanity Testing', 'Smoke Testing', 'Flow Testing', 'Test Automation', 'JMeter', 'Appium'],
   },
   {
-    category: 'Development',
+    category: 'Writing software',
     items: ['TypeScript', 'JavaScript', 'Java', 'HTML', 'CSS', 'Git'],
   },
   {
-    category: 'Systems & Interests',
+    category: 'Working with systems',
     items: ['Linux', 'Armbian', 'Bash Scripting', 'TCP-based Systems', 'Open-source Software'],
   },
 ]
