@@ -77,8 +77,8 @@ test('shows a text-only site name and loads the favicon and hero portrait', asyn
   expect(iconWidth).toBeGreaterThan(0)
   expect(await portrait.evaluate(async (image: HTMLImageElement) => {
     await image.decode()
-    return image.naturalWidth >= image.width
-  })).toBe(true)
+    return image.naturalWidth
+  })).toBe(1085)
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
@@ -108,47 +108,61 @@ test('puts experience first and loads sharp local employer logos', async ({ page
   )).toBe(true)
 })
 
-test('sweeps the portrait once and clears the entrance styles', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const start = new Date('2026-12-07T12:00:00Z')
-  await page.clock.install({ time: start })
-  await page.clock.pauseAt(new Date(start.getTime() + 1000))
-  await page.goto('/?hero=scan')
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  const photo = page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })
-  await photo.evaluate((image: HTMLImageElement) => image.decode())
+for (const portrait of [
+  { device: 'desktop', viewportWidth: 1440, file: 'hero-portrait.webp' },
+  { device: 'mobile', viewportWidth: 390, file: 'hero-portrait-420.webp' },
+]) {
+  test(`shows progressively finer pixels before revealing the ${portrait.device} portrait`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: portrait.viewportWidth, height: 900 })
+    const { promise, resolve: releasePhoto } = Promise.withResolvers<void>()
+    await page.route(`**/${portrait.file}`, async (route) => {
+      await promise
+      await route.fallback()
+    })
 
-  const scan = page.locator('[data-hero-scan]')
-  const position = () => scan.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)
-  await expect.poll(async () => {
-    await page.clock.runFor(100)
-    return scan.isVisible()
-  }).toBe(true)
-  const firstPosition = await position()
-  await page.clock.runFor(350)
-  expect(await position()).toBeGreaterThan(firstPosition)
+    const photo = page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })
+    const preview = page.locator('[data-hero-preview]')
+    const frame = page.locator('[data-portrait-stage]')
+    const pixels = frame.locator('canvas')
+    try {
+      await page.goto('/?hero=preview', { waitUntil: 'domcontentloaded' })
+      await expect(preview).toBeVisible()
+      await expect(preview).toHaveCSS('image-rendering', 'pixelated')
+      await expect(preview).toHaveCSS('filter', 'none')
+      await expect(preview).toHaveJSProperty('naturalWidth', 32)
+      await expect(photo).toHaveJSProperty('naturalWidth', 0)
+    } finally {
+      releasePhoto()
+    }
+    await expect(frame).toHaveAttribute('data-portrait-stage', 'pixels')
+    await expect(pixels).toBeVisible()
+    const colorCount = () => pixels.evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext('2d')!
+      return new Set(new Uint32Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer)).size
+    })
+    const coarseColors = await colorCount()
+    expect(coarseColors).toBeGreaterThan(1)
+    await expect.poll(colorCount).toBeGreaterThan(coarseColors)
+    await expect(frame).toHaveAttribute('data-portrait-stage', 'photo')
+    await expect(pixels).toBeHidden()
+    await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.currentSrc)).toContain(`/${portrait.file}`)
+    await expect(photo).toHaveCSS('transform', 'none')
+    await expect(photo).toHaveCSS('filter', 'none')
+  })
+}
 
-  await page.clock.runFor(2200)
-  await expect(scan).toBeHidden()
-  await expect(page.locator('[data-hero-guides]')).toBeHidden()
-  await expect(photo).toHaveCSS('filter', 'none')
-})
-
-test('can play the animation on demand with reduced motion', async ({ page }) => {
+test('loads the sharp portrait with reduced motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const start = new Date('2026-12-07T12:00:00Z')
-  await page.clock.install({ time: start })
-  await page.clock.pauseAt(new Date(start.getTime() + 1000))
-  await page.goto('/?hero=replay')
-  const scan = page.locator('[data-hero-scan]')
-  await page.clock.runFor(600)
-  await expect(scan).toBeHidden()
-
-  await page.getByRole('button', { name: 'Replay animation' }).click()
-  await expect.poll(async () => {
-    await page.clock.runFor(100)
-    return scan.isVisible()
-  }).toBe(true)
+  await page.reload()
+  const frame = page.locator('[data-portrait-stage]')
+  await expect(frame).toHaveAttribute('data-portrait-stage', 'photo')
+  await expect(frame.locator('canvas')).toBeHidden()
+  await expect(page.locator('[data-hero-preview]')).toBeHidden()
+  const photo = page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })
+  await expect(photo).toHaveJSProperty('naturalWidth', 1085)
+  await expect(photo).toHaveCSS('filter', 'none')
+  await expect(page.locator('[data-hero-heading]').first()).toHaveCSS('transform', 'none')
   await page.getByRole('button', { name: 'Accessibility settings' }).click()
   await expect(page.getByRole('button', { name: 'Reduce motion' })).toBeDisabled()
 })
@@ -185,7 +199,7 @@ test('opens accessibility settings by keyboard and persists all preferences', as
   await page.getByRole('heading', { level: 1 }).click()
   await expect(panel).toBeHidden()
   await expect(page.locator('[data-hero-heading]').first()).toHaveCSS('transform', 'none')
-  await expect(page.locator('[data-hero-scan]')).toBeHidden()
+  await expect(page.locator('[data-hero-preview]')).toBeHidden()
   await expect(page.locator('footer')).toContainText('NPT')
   await expect(page.locator('footer')).toContainText('1440×900')
 })

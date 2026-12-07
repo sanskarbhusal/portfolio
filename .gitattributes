@@ -147,3 +147,4 @@
 
 src/assets/fonts/*.ttf -filter -diff -merge -text
 src/assets/employers/* -filter -diff -merge -text
+src/assets/portrait-preview.webp -filter -diff -merge -text

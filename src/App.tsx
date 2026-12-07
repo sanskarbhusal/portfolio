@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { gsap } from 'gsap'
-import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus } from 'lucide-react'
 import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
+import HeroPortrait from './components/HeroPortrait'
 import ProjectCard from './components/ProjectCard'
 import ProjectDialog from './components/ProjectDialog'
 import QaCaseStudies from './components/QaCaseStudies'
@@ -111,8 +111,6 @@ export default function App() {
 
   const rootRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
-  const heroPhotoRef = useRef<HTMLImageElement>(null)
-  const heroEntranceRef = useRef<gsap.Context | null>(null)
   const copyTimerRef = useRef<number | undefined>(undefined)
   const heroIntroPlayedRef = useRef(false)
 
@@ -187,18 +185,14 @@ export default function App() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [activeProject, auditMode])
 
-  const playHeroEntrance = useCallback((gsap: MotionEngine['gsap']) => {
+  useEffect(() => {
     const hero = heroRef.current
-    const photo = heroPhotoRef.current
-    if (!hero || !photo) return
+    if (!hero || !motionEnabled || !motion || heroIntroPlayedRef.current) return
 
     heroIntroPlayedRef.current = true
-    heroEntranceRef.current?.revert()
-    heroEntranceRef.current = gsap.context(() => {
+    const { gsap } = motion
+    const context = gsap.context(() => {
       const select = gsap.utils.selector(hero)
-      const guides = select('[data-hero-guides]')
-      const scan = select('[data-hero-scan]')
-
       gsap.timeline({ defaults: { ease: 'power3.out' } })
         .from(select('[data-hero-heading]'), {
           x: -16, opacity: 0.72, duration: 0.55, stagger: 0.08, clearProps: 'transform,opacity',
@@ -207,40 +201,9 @@ export default function App() {
         .from(select('[data-hero-reveal]'), {
           y: 12, duration: 0.48, stagger: 0.08, clearProps: 'transform',
         }, 0.2)
-        .fromTo(
-          photo,
-          { scale: 1.12, filter: 'saturate(0.15)' },
-          { scale: 1, filter: 'saturate(1)', duration: 1.55, clearProps: 'transform,filter' },
-          0,
-        )
-        .fromTo(guides, { scale: 1.12, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.38 }, 0.05)
-        .addLabel('scan', 0.12)
-        .fromTo(scan, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.18 }, 'scan')
-        .fromTo(scan, { yPercent: -7 }, { yPercent: 100, duration: 1.75, ease: 'power1.inOut' }, 'scan')
-        .set(scan, { clearProps: 'visibility,opacity,transform' }, '>')
-        .to(guides, { autoAlpha: 0, duration: 0.24, clearProps: 'visibility,opacity,transform' }, '<')
     }, hero)
-  }, [])
-
-  useEffect(() => {
-    const photo = heroPhotoRef.current
-    if (!motionEnabled || !motion || heroIntroPlayedRef.current || !photo) return
-
-    let cancelled = false
-    void photo.decode().catch(() => undefined).then(() => {
-      if (!cancelled && !heroIntroPlayedRef.current) playHeroEntrance(motion.gsap)
-    })
-    return () => { cancelled = true }
-  }, [motionEnabled, motion, playHeroEntrance])
-
-  useEffect(() => () => {
-    heroEntranceRef.current?.revert()
-    heroEntranceRef.current = null
-  }, [motionEnabled])
-
-  const replayHeroEntrance = () => {
-    void import('./motion').then(({ gsap }) => playHeroEntrance(gsap), () => {})
-  }
+    return () => context.revert()
+  }, [motionEnabled, motion])
 
   // Draw the dividers and experience timeline as they scroll into view.
   useEffect(() => {
@@ -432,37 +395,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="w-full max-w-[8rem] justify-self-start sm:max-w-[11rem] md:max-w-[19rem] md:justify-self-end lg:max-w-[22rem]">
-              <figure className="portfolio-portrait">
-                <div className="portfolio-portrait-image overflow-hidden">
-                  <img
-                    ref={heroPhotoRef}
-                    src={`${import.meta.env.BASE_URL}hero-portrait.webp`}
-                    srcSet={[
-                      `${import.meta.env.BASE_URL}hero-portrait-420.webp 420w`,
-                      `${import.meta.env.BASE_URL}hero-portrait-720.webp 720w`,
-                      `${import.meta.env.BASE_URL}hero-portrait.webp 1085w`,
-                    ].join(', ')}
-                    sizes="(min-width: 1024px) 22rem, (min-width: 768px) 19rem, (min-width: 640px) 11rem, 8rem"
-                    alt="Portrait of Sanskar Bhusal"
-                    width="1085"
-                    height="1450"
-                    fetchPriority="high"
-                    className="size-full object-cover object-top"
-                  />
-                  <span data-hero-guides className="portrait-corner-guides" aria-hidden="true" />
-                  <span data-hero-scan className="portrait-scan" aria-hidden="true" />
-                </div>
-              </figure>
-              <button
-                type="button"
-                onClick={replayHeroEntrance}
-                className="mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-[var(--accent-text)] underline underline-offset-4"
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                Replay animation
-              </button>
-            </div>
+            <HeroPortrait motionEnabled={motionEnabled} />
           </section>
 
           <section
