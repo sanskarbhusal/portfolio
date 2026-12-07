@@ -18,9 +18,9 @@ export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean })
   }, [received, finished, motionEnabled])
 
   return (
-    <div className="qa-demo qa-request-replay min-w-0 rounded-lg border border-[var(--hairline)] p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-base font-bold">Request replay</h4>
+    <div className="qa-request-replay min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-base font-bold">Simulated request replay</h4>
         <button
           type="button"
           onClick={() => setReceived(motionEnabled ? 0 : responses.length)}

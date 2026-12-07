@@ -30,7 +30,7 @@ export default function ProjectCard({ project, onOpen }: ProjectCardProps) {
               {project.title}
             </button>
           </h3>
-          <p id={summaryId} className="mt-1 hidden text-xs leading-relaxed text-[var(--muted)] sm:block">
+          <p id={summaryId} className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
             {project.focus}
           </p>
         </div>

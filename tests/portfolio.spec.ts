@@ -36,9 +36,11 @@ test('loads bundled fonts and fits desktop, tablet, and mobile without horizonta
   for (const width of [1920, 1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     const bounds = (await header.boundingBox())!
-    const previousGutter = Math.max(16, Math.min(width * 0.035, 56))
-    const previousContentWidth = Math.min(width - 2 * previousGutter, 1344)
-    const expectedGutter = (width - previousContentWidth) / 2 + 45
+    const baseGutter = Math.max(16, Math.min(width * 0.035, 56))
+    const desktopContentWidth = Math.min(width - 2 * baseGutter, 1344)
+    const expectedGutter = width < 768
+      ? Math.max(16, Math.min(width * 0.05, 32))
+      : (width - desktopContentWidth) / 2 + 45
     expect(bounds.x).toBeCloseTo(expectedGutter, 1)
     expect(width - (bounds.x + bounds.width)).toBeCloseTo(expectedGutter, 1)
     expect(
@@ -74,14 +76,14 @@ test('shows a text-only site name and loads the favicon and hero portrait', asyn
 test('puts experience first and loads sharp local employer logos', async ({ page }) => {
   const firstNavLink = page.getByRole('navigation', { name: 'Primary' }).getByRole('link').first()
   await expect(firstNavLink).toHaveAttribute('href', '#experience')
-  await page.getByRole('link', { name: 'View experience' }).click()
+  await firstNavLink.click()
   await expect(page).toHaveURL(/#experience$/)
   const sectionOrder = await page.locator('main > section').evaluateAll((sections) =>
     sections.map((section) => section.id).filter(Boolean),
   )
   expect(sectionOrder.slice(0, 3)).toEqual(['experience', 'qa', 'work'])
 
-  const experience = page.getByRole('region', { name: 'Experience' })
+  const experience = page.getByRole('region', { name: 'QA Experience' })
   await experience.scrollIntoViewIfNeeded()
   const logos = experience.locator('article img')
   await expect(logos).toHaveCount(3)
@@ -111,7 +113,7 @@ test('persists theme and motion controls and renders live NPT + viewport footer 
 test('keeps the three-column project grid compact when a blurred dialog opens', async ({
   page,
 }) => {
-  const work = page.getByRole('region', { name: 'I built these to find out' })
+  const work = page.getByRole('region', { name: 'Personal Projects' })
   const cards = work.getByRole('article')
   await expect(cards).toHaveCount(8)
   await expect(work.locator('[data-project-illustration]')).toHaveCount(8)
@@ -140,7 +142,7 @@ test('keeps the three-column project grid compact when a blurred dialog opens', 
 
   await chatCard.press('Enter')
   const chatDialog = page.getByRole('dialog', { name: 'JMessenger', exact: true })
-  await expect(chatDialog.getByRole('heading', { name: 'It started on the desktop' })).toBeVisible()
+  await expect(chatDialog.getByRole('heading', { name: 'Desktop client and web version' })).toBeVisible()
   await expect(chatDialog.getByRole('button', { name: 'Close project details' })).toBeFocused()
   await expect(chatDialog.getByRole('link', { name: 'Live site' })).toBeVisible()
   expect(await chatDialog.evaluate((dialog) => getComputedStyle(dialog, '::backdrop').backdropFilter)).toBe('blur(7px)')
@@ -169,8 +171,10 @@ test('keeps the three-column project grid compact when a blurred dialog opens', 
 
 test('uses SVG arrows and avoids emoji glyphs in the current portfolio', async ({ page }) => {
   const emojiOrArrow = /[\p{Emoji_Presentation}\u2190-\u21ff\ufe0f]/u
-  const workLink = page.getByRole('link', { name: 'Try a QA check' })
+  const heroLinks = page.locator('section[aria-labelledby="hero-heading"]').getByRole('link')
+  const workLink = page.getByRole('link', { name: 'View QA case studies' })
   const backToTop = page.getByRole('button', { name: 'Back to top' })
+  await expect(heroLinks).toHaveCount(1)
   await expect(workLink.locator('svg')).toHaveCount(1)
   await expect(backToTop.locator('svg')).toHaveCount(1)
   await expect(page.locator('body')).not.toContainText(emojiOrArrow)
@@ -179,17 +183,17 @@ test('uses SVG arrows and avoids emoji glyphs in the current portfolio', async (
 test('demonstrates keyboard focus returning to a disclosure in the QA case studies', async ({
   page,
 }) => {
-  await page.getByRole('link', { name: 'Try a QA check' }).click()
+  await page.getByRole('link', { name: 'View QA case studies' }).click()
   await expect(page).toHaveURL(/#qa$/)
-  const cases = page.getByRole('region', { name: 'QA case studies' })
+  const cases = page.getByRole('region', { name: 'QA Case Studies' })
   await expect(cases.getByRole('article')).toHaveCount(2)
-  const keyboard = cases.getByRole('article').filter({ hasText: 'Where did focus go?' })
+  const keyboard = cases.getByRole('article').filter({ hasText: 'Restoring keyboard focus' })
 
   await keyboard.getByRole('button', { name: 'Track focus with Audit UI' }).click()
-  await keyboard.getByRole('button', { name: 'Replay the bug' }).click()
+  await keyboard.getByRole('button', { name: 'Watch before and after' }).click()
   await expect(keyboard.getByRole('status')).toHaveText('Escape closes the panel. Focus is lost.')
   await expect(keyboard.getByRole('status')).toHaveText('Escape closes the panel. Focus returns to the project button.')
-  await keyboard.getByRole('button', { name: 'Try it yourself' }).click()
+  await keyboard.getByRole('button', { name: 'Try with your keyboard' }).click()
   await page.keyboard.press('Tab')
   const trigger = keyboard.getByRole('button', { name: 'Test notes' })
   await expect(trigger).toBeFocused()
@@ -214,12 +218,12 @@ test('shows both focus outcomes and the sample request results with reduced moti
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const keyboard = page.getByRole('article').filter({ hasText: 'Where did focus go?' })
-  await keyboard.getByRole('button', { name: 'Replay the bug' }).click()
+  const keyboard = page.getByRole('article').filter({ hasText: 'Restoring keyboard focus' })
+  await keyboard.getByRole('button', { name: 'Watch before and after' }).click()
   await expect(keyboard.getByRole('status')).toContainText('Focus is lost.')
   await expect(keyboard.getByRole('status')).toContainText('Focus returns to the project button.')
 
-  const replay = page.getByRole('article').filter({ hasText: 'When requests arrive together' })
+  const replay = page.getByRole('article').filter({ hasText: 'Testing concurrent server requests' })
   await replay.getByRole('button', { name: 'Run sample' }).click()
   await expect(replay.getByText('Success', { exact: true })).toHaveCount(2)
   await expect(replay.getByText('Server error', { exact: true })).toBeVisible()
@@ -276,14 +280,21 @@ test('[Audit UI] reveals live viewport, focus tracker, and landmark labels', asy
   await expect(hud).not.toBeVisible()
 })
 
-test('copies email inline and respects OS prefers-reduced-motion', async ({
+test('navigates to Contact, copies the email address, and respects reduced motion', async ({
   page,
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  const emailBtn = page.getByRole('button', { name: /Copy email address/ })
+  await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Contact' }).click()
+  await expect(page).toHaveURL(/#contact$/)
+  const contact = page.getByRole('region', { name: 'Contact' })
+  await expect(contact).toBeInViewport()
+  await expect(contact.getByRole('link', { name: 'contact@sanskarbhusal.com.np' })).toHaveAttribute(
+    'href', 'mailto:contact@sanskarbhusal.com.np',
+  )
+  const emailBtn = contact.getByRole('button', { name: 'Copy email address' })
   await emailBtn.click()
-  await expect(emailBtn).toHaveText('Copied')
+  await expect(contact.getByRole('status')).toHaveText('Email address copied.')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     'contact@sanskarbhusal.com.np',
   )
@@ -318,7 +329,7 @@ test('passes WCAG 2.2 AA axe-core checks in light, dark, dialog, and Audit UI st
   await expect(page.getByRole('button', { name: '[Audit UI: On]' })).toBeVisible()
 
   await page.getByRole('button', { name: '[Theme: Light]' }).click()
-  await page.getByRole('button', { name: 'Try it yourself' }).click()
+  await page.getByRole('button', { name: 'Try with your keyboard' }).click()
   await page.getByRole('button', { name: 'Test notes' }).click()
   await auditA11y(page, 'Dark + Keyboard check open + Audit UI')
 })

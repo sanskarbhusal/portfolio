@@ -38,31 +38,32 @@ export default function QaCaseStudies({ auditMode, motionEnabled, onToggleAudit 
   }
 
   const focusMessage = focusReturned === null
-    ? 'Waiting for the Escape check.'
+    ? 'Run the check to see where focus returns.'
     : focusReturned
       ? 'Passed. Notes closed and focus returned.'
       : 'Focus did not return to the project button.'
 
   return (
-    <section id="qa" aria-labelledby="qa-heading" className="border-y border-[var(--hairline)] py-10 sm:py-14">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 id="qa-heading" className="text-lg font-bold tracking-[-0.02em]">QA case studies</h2>
-        <a href="#work" className="text-sm text-[var(--accent-text)] underline underline-offset-4">
-          All projects
-        </a>
-      </div>
+    <section id="qa" aria-labelledby="qa-heading" className="portfolio-section border-y border-[var(--hairline)]">
+      <h2 id="qa-heading" className="section-heading mb-6 sm:mb-8">QA Case Studies</h2>
 
-      <article className="mt-5 grid overflow-hidden rounded-xl border border-[var(--hairline)] bg-[var(--surface)] md:grid-cols-[0.9fr_1.1fr]">
-        <div className="p-5 sm:p-8">
-          <h3 className="text-3xl font-bold leading-tight tracking-[-0.035em] sm:text-4xl">Where did focus go?</h3>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-            I opened a project on this site, tabbed to a link, and pressed Escape. The panel closed.
-            Focus disappeared with the link, so I lost my place in the list.
-          </p>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-            I fixed it by returning focus to the project button. A Playwright check repeats those
-            keystrokes and verifies which element has focus at the end.
-          </p>
+      <article className="grid rounded-xl border border-[var(--hairline)] bg-[var(--surface)] lg:grid-cols-2">
+        <div className="min-w-0 p-5 sm:p-7">
+          <h3 className="text-2xl font-bold leading-tight tracking-[-0.025em] sm:text-3xl">Restoring keyboard focus</h3>
+          <dl className="qa-findings">
+            <div>
+              <dt>Problem</dt>
+              <dd>Pressing Escape closed a project dialog, but the keyboard highlight disappeared. I lost my place in the project list.</dd>
+            </div>
+            <div>
+              <dt>Fix</dt>
+              <dd>Return keyboard focus to the project button that opened the dialog.</dd>
+            </div>
+            <div>
+              <dt>How I verified it</dt>
+              <dd>A Playwright test opens a project, presses Escape from a link inside, and checks that the project button gets focus again.</dd>
+            </div>
+          </dl>
           <button
             type="button"
             aria-pressed={auditMode}
@@ -74,14 +75,15 @@ export default function QaCaseStudies({ auditMode, motionEnabled, onToggleAudit 
           </button>
         </div>
 
-        <div className="qa-demo min-w-0 border-t border-[var(--hairline)] p-5 sm:p-7 md:border-t-0 md:border-l">
-          <div role="group" aria-label="Keyboard example" className="mb-4 flex flex-wrap gap-2">
+        <div className="qa-demo min-w-0 rounded-b-xl border-t border-[var(--hairline)] p-5 sm:p-7 lg:rounded-l-none lg:rounded-tr-xl lg:border-t-0 lg:border-l">
+          <h4 className="mb-3 text-base font-bold">Keyboard focus demo</h4>
+          <div role="group" aria-label="Keyboard demo options" className="mb-4 flex flex-wrap gap-2">
             <button type="button" aria-pressed={showReplay} onClick={startReplay} className="qa-demo-option inline-flex items-center gap-1.5">
               <Play size={13} aria-hidden="true" />
-              Replay the bug
+              Watch before and after
             </button>
             <button type="button" aria-pressed={!showReplay} onClick={() => setShowReplay(false)} className="qa-demo-option">
-              Try it yourself
+              Try with your keyboard
             </button>
           </div>
 
@@ -91,7 +93,7 @@ export default function QaCaseStudies({ auditMode, motionEnabled, onToggleAudit 
             <div onKeyDown={closeNotesOnEscape}>
               <p className="mb-3 text-sm leading-relaxed text-[var(--muted)]">
                 Press <kbd>Tab</kbd> to reach Test notes, then <kbd>Enter</kbd> to open it. Tab to the
-                link and press <kbd>Escape</kbd>.
+                link and press <kbd>Escape</kbd>. The focus outline should return to Test notes.
               </p>
               <button
                 ref={trigger}
@@ -130,23 +132,34 @@ export default function QaCaseStudies({ auditMode, motionEnabled, onToggleAudit 
         </div>
       </article>
 
-      <article className="mt-5 grid gap-x-8 gap-y-5 rounded-xl border border-[var(--hairline)] p-5 sm:p-8 md:grid-cols-[0.9fr_1.1fr]">
-        <div>
-          <h3 className="text-2xl font-bold tracking-[-0.025em] sm:text-3xl">When requests arrive together</h3>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-            I wanted to see how an authentication server handled overlapping requests. I wrote a Java
-            tool that sends them together, counts the replies that succeed, and stops at the first error.
-          </p>
-          <p className="mt-3 text-sm text-[var(--muted)]">The replay runs through three sample responses.</p>
+      <article className="mt-5 grid rounded-xl border border-[var(--hairline)] bg-[var(--surface)] lg:grid-cols-2">
+        <div className="min-w-0 p-5 sm:p-7">
+          <h3 className="text-2xl font-bold leading-tight tracking-[-0.025em] sm:text-3xl">Testing concurrent server requests</h3>
+          <dl className="qa-findings">
+            <div>
+              <dt>Goal</dt>
+              <dd>Find out how a TCP authentication server handles multiple requests at the same time.</dd>
+            </div>
+            <div>
+              <dt>Test method</dt>
+              <dd>I built a Java tool that sends overlapping requests, counts successful replies, and stops when the server returns an error.</dd>
+            </div>
+            <div>
+              <dt>Sample result</dt>
+              <dd>In the simulation, two requests succeed and the third returns an error. The tool ends the run with a count of two.</dd>
+            </div>
+          </dl>
         </div>
-        <TcpReplay motionEnabled={motionEnabled} />
+        <div className="qa-demo min-w-0 rounded-b-xl border-t border-[var(--hairline)] p-5 sm:p-7 lg:rounded-l-none lg:rounded-tr-xl lg:border-t-0 lg:border-l">
+          <TcpReplay motionEnabled={motionEnabled} />
+        </div>
       </article>
 
       <details className="mt-5 text-sm text-[var(--muted)]">
-        <summary className="w-fit cursor-pointer font-medium text-[var(--ink)]">Other checks I can repeat</summary>
+        <summary className="w-fit cursor-pointer font-medium text-[var(--ink)]">Accessibility and responsive layout checks</summary>
         <p className="mt-2 max-w-prose leading-relaxed">
-          Playwright checks five viewport widths for horizontal scrolling. axe-core scans the light,
-          dark, expanded, and Audit UI views for selected accessibility rules.
+          Playwright checks six viewport widths for horizontal scrolling. axe-core checks the light and dark
+          themes, the open project dialog, and Audit UI for selected accessibility rules.
         </p>
       </details>
     </section>

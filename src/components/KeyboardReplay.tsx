@@ -51,7 +51,11 @@ export default function KeyboardReplay({ playing, motionEnabled }: KeyboardRepla
     return () => context.revert()
   }, [playing, motionEnabled])
 
-  if (playing && !motionEnabled) {
+  if (!playing) {
+    return <p className="text-sm leading-relaxed text-[var(--muted)]">Watch where the focus outline goes when the project closes.</p>
+  }
+
+  if (!motionEnabled) {
     return (
       <div role="status" className="qa-replay-summary">
         <p><strong>Before the fix</strong> {phases.lost}</p>

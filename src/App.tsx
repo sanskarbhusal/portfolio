@@ -101,7 +101,7 @@ export default function App() {
 
   const [auditMode, setAuditMode] = useState(false)
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null)
-  const [emailCopied, setEmailCopied] = useState(false)
+  const [emailCopyStatus, setEmailCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1440,
     height: typeof window !== 'undefined' ? window.innerHeight : 900,
@@ -258,11 +258,11 @@ export default function App() {
   }, [motionEnabled])
 
   const handleCopyEmail = async () => {
-    await copyToClipboard(SITE_PROFILE.email)
-    setEmailCopied(true)
+    const copied = await copyToClipboard(SITE_PROFILE.email)
+    setEmailCopyStatus(copied ? 'copied' : 'failed')
     window.clearTimeout(copyTimerRef.current)
     copyTimerRef.current = window.setTimeout(() => {
-      setEmailCopied(false)
+      setEmailCopyStatus('idle')
     }, 2200)
   }
 
@@ -294,10 +294,9 @@ export default function App() {
       </a>
 
       <div className="portfolio-shell">
-        {/* 1. Minimal Top Bar */}
         <header
           data-landmark="header"
-          className="flex flex-col justify-between gap-4 border-b border-[var(--hairline)] py-6 md:flex-row md:items-center"
+          className="flex flex-col justify-between gap-4 border-b border-[var(--hairline)] py-5 md:flex-row md:items-center md:py-6"
         >
           {auditMode && (
             <span className="landmark-label" aria-hidden="true">
@@ -312,93 +311,18 @@ export default function App() {
             {SITE_PROFILE.name}
           </a>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-            <nav
-              aria-label="Primary"
-              data-landmark="nav"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--muted)] sm:gap-x-5"
-            >
-              {auditMode && (
-                <span className="landmark-label" aria-hidden="true">
-                  &lt;nav&gt;
-                </span>
-              )}
-              <a
-                href="#experience"
-                className="transition-colors hover:text-[var(--ink)]"
-              >
-                experience
-              </a>
-              <a
-                href="#qa"
-                className="transition-colors hover:text-[var(--ink)]"
-              >
-                QA work
-              </a>
-              <a
-                href="#about"
-                className="transition-colors hover:text-[var(--ink)]"
-              >
-                background
-              </a>
-              <a
-                href="#contact"
-                className="transition-colors hover:text-[var(--ink)]"
-              >
-                contact
-              </a>
-            </nav>
-
-            <span
-              className="hidden h-3.5 w-px bg-[var(--hairline)] sm:inline-block"
-              aria-hidden="true"
-            />
-
-            <div
-              className="tabular-mono flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs"
-              role="group"
-              aria-label="Interface controls"
-            >
-              <button
-                type="button"
-                aria-pressed={auditMode}
-                onClick={() => setAuditMode((prev) => !prev)}
-                className={`transition-colors ${
-                  auditMode
-                    ? 'text-[var(--accent-text)]'
-                    : 'text-[var(--muted)] hover:text-[var(--ink)]'
-                }`}
-              >
-                [Audit UI{auditMode ? ': On' : ''}]
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={!motionEnabled}
-                disabled={systemReducedMotion}
-                title={
-                  systemReducedMotion
-                    ? 'Operating system prefers reduced motion'
-                    : undefined
-                }
-                onClick={() => setUserReducedMotion((prev) => !prev)}
-                className="text-[var(--muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-60"
-              >
-                [Motion: {motionEnabled ? 'On' : 'Reduced'}]
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={theme === 'dark'}
-                onClick={() =>
-                  setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
-                }
-                className="text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-              >
-                [Theme: {theme === 'light' ? 'Light' : 'Dark'}]
-              </button>
-            </div>
-          </div>
+          <nav
+            aria-label="Primary"
+            data-landmark="nav"
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-sm font-medium text-[var(--muted)] sm:gap-x-6"
+          >
+            {auditMode && <span className="landmark-label" aria-hidden="true">&lt;nav&gt;</span>}
+            <a href="#experience" className="hover:text-[var(--ink)]">Experience</a>
+            <a href="#qa" className="hover:text-[var(--ink)]">Case Studies</a>
+            <a href="#work" className="hover:text-[var(--ink)]">Projects</a>
+            <a href="#about" className="hover:text-[var(--ink)]">About</a>
+            <a href="#contact" className="font-semibold text-[var(--ink)] hover:underline">Contact</a>
+          </nav>
         </header>
 
         <main id="main-content" data-landmark="main" tabIndex={-1}>
@@ -408,10 +332,9 @@ export default function App() {
             </span>
           )}
 
-          {/* 2. Hero */}
           <section
             aria-labelledby="hero-heading"
-            className="grid items-center gap-8 py-10 sm:py-16 md:grid-cols-[minmax(0,1fr)_minmax(0,0.66fr)] md:gap-9"
+            className="grid items-center gap-6 py-10 sm:py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,0.66fr)] md:gap-12"
           >
             <div>
               <h1
@@ -428,73 +351,23 @@ export default function App() {
                 </span>
               </h1>
 
-              <div data-hero-reveal className="mt-5 max-w-[30rem] border-l border-[var(--accent)] pl-4 text-sm leading-relaxed sm:text-base">
-                <p className="font-display text-lg font-bold sm:text-xl">I want to know what happens after it works once.</p>
-                <p className="mt-2 text-[var(--muted)]">
-                  I test an applicant tracking system at <strong className="font-semibold text-[var(--ink)]">Recruitable ATS</strong>.
-                  I’ve worked on smoke checks, user flows, and test automation.
-                </p>
-              </div>
+              <p data-hero-reveal className="mt-5 max-w-[31rem] text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+                I test an applicant tracking system at <strong className="font-semibold text-[var(--ink)]">Recruitable ATS</strong>.
+                My QA experience includes smoke testing, checking user flows, and test automation.
+              </p>
 
-              <div data-hero-reveal className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm font-medium">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                  <a
-                    href="#experience"
-                    className="inline-flex items-center gap-2 rounded-md bg-[var(--action-bg)] px-4 py-2.5 text-[var(--action-text)] transition-colors hover:bg-[var(--action-hover)]"
-                  >
-                    View experience
-                    <ArrowDown size={16} aria-hidden="true" />
-                  </a>
-                  <a
-                    href="#qa"
-                    className="inline-flex items-center gap-1.5 text-[var(--accent-text)] underline underline-offset-4 hover:text-[var(--ink)]"
-                  >
-                    Try a QA check
-                    <ArrowDown size={14} aria-hidden="true" />
-                  </a>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                  <a
-                    href={SITE_PROFILE.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="arrow-link inline-flex items-center gap-1 text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
-                  >
-                    <span>GitHub</span>
-                    <ArrowUpRight className="arrow-icon" size={14} aria-hidden="true" />
-                  </a>
-
-                  <a
-                    href={SITE_PROFILE.linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="arrow-link inline-flex items-center gap-1 text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
-                  >
-                    <span>LinkedIn</span>
-                    <ArrowUpRight className="arrow-icon" size={14} aria-hidden="true" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    aria-label={`Copy email address ${SITE_PROFILE.email}`}
-                    className="inline-flex items-center gap-1 text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
-                  >
-                    <span className={emailCopied ? 'text-[var(--accent-text)]' : ''}>
-                      {emailCopied ? 'Copied' : 'Email'}
-                    </span>
-                    {!emailCopied && <Copy size={13} aria-hidden="true" />}
-                  </button>
-                </div>
-
-                <span className="sr-only" role="status" aria-live="polite">
-                  {emailCopied ? `Copied ${SITE_PROFILE.email} to clipboard.` : ''}
-                </span>
+              <div data-hero-reveal className="mt-6">
+                <a
+                  href="#qa"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--action-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--action-text)] transition-colors hover:bg-[var(--action-hover)]"
+                >
+                  View QA case studies
+                  <ArrowDown size={16} aria-hidden="true" />
+                </a>
               </div>
             </div>
 
-            <figure data-hero-portrait className="portfolio-portrait w-full max-w-[10rem] justify-self-end sm:max-w-[14rem] md:max-w-[19rem] lg:max-w-[22rem]">
+            <figure data-hero-portrait className="portfolio-portrait w-full max-w-[8rem] justify-self-start sm:max-w-[11rem] md:max-w-[19rem] md:justify-self-end lg:max-w-[22rem]">
               <div className="portfolio-portrait-image overflow-hidden">
                 <img
                   src={`${import.meta.env.BASE_URL}hero-portrait.webp`}
@@ -511,14 +384,9 @@ export default function App() {
           <section
             id="experience"
             aria-labelledby="experience-heading"
-            className="border-t border-[var(--hairline)] py-10 sm:py-14"
+            className="portfolio-section border-t border-[var(--hairline)]"
           >
-            <h2
-              id="experience-heading"
-              className="mb-7 text-3xl font-bold tracking-[-0.03em]"
-            >
-              Experience
-            </h2>
+            <h2 id="experience-heading" className="section-heading mb-6 sm:mb-8">QA Experience</h2>
 
             <div className="experience-timeline relative grid gap-5 sm:gap-6">
               <span aria-hidden="true" className="experience-line" />
@@ -538,9 +406,9 @@ export default function App() {
                       className="size-full object-contain"
                     />
                   </span>
-                  <div className={`grid gap-3 px-3 py-3 md:grid-cols-2 md:items-center md:px-5 ${
+                  <div className={`grid gap-x-8 gap-y-2 px-3 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] ${
                     index === 0
-                      ? 'rounded-xl border border-[var(--hairline)] bg-[var(--surface)] sm:py-5'
+                      ? 'rounded-xl border border-[var(--hairline)] bg-[var(--surface)]'
                       : 'border-t border-[var(--hairline)]'
                   }`}>
                     <div className="min-w-0">
@@ -551,11 +419,16 @@ export default function App() {
                       <p className="mt-1 tabular-mono text-xs text-[var(--muted)]">
                         {item.dates}
                       </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{item.location}</p>
                     </div>
 
-                    <div className="space-y-1 text-sm leading-relaxed text-[var(--muted)]">
-                      {item.details.map((detail) => <p key={detail}>{detail}</p>)}
-                      <p className="tabular-mono text-xs">{item.location}</p>
+                    <div className="text-sm leading-relaxed text-[var(--muted)] sm:text-[15px]">
+                      <p>{item.summary}</p>
+                      {item.details && (
+                        <ul className="mt-2 list-disc space-y-1 pl-4">
+                          {item.details.map((detail) => <li key={detail}>{detail}</li>)}
+                        </ul>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -572,14 +445,9 @@ export default function App() {
           <section
             id="work"
             aria-labelledby="work-heading"
-            className="py-8 sm:py-11"
+            className="portfolio-section"
           >
-            <h2
-              id="work-heading"
-              className="mb-4 text-3xl font-bold tracking-[-0.03em] sm:mb-5"
-            >
-              I built these to find out
-            </h2>
+            <h2 id="work-heading" className="section-heading mb-6">Personal Projects</h2>
 
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3">
               {PROJECTS.map((project) => (
@@ -602,16 +470,11 @@ export default function App() {
           <section
             id="about"
             aria-labelledby="about-heading"
-            className="py-16 sm:py-20"
+            className="portfolio-section"
           >
-            <h2
-              id="about-heading"
-              className="mb-8 text-3xl font-bold tracking-[-0.03em]"
-            >
-              From embedded code to browser tests
-            </h2>
+            <h2 id="about-heading" className="section-heading mb-6 sm:mb-8">Background and Skills</h2>
 
-            <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-10">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
               <div className="space-y-6 text-sm leading-relaxed text-[var(--muted)] md:col-span-6 sm:text-[15px]">
                 <p className="text-[var(--ink)]">
                   What I look at depends on what failed. When keyboard focus disappears, I look in
@@ -650,6 +513,48 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          <section id="contact" aria-labelledby="contact-heading" className="portfolio-section border-t border-[var(--hairline)]">
+            <div className="grid gap-5 rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-8 md:grid-cols-2 md:items-start md:gap-8">
+              <div>
+                <h2 id="contact-heading" className="section-heading">Contact</h2>
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--muted)] sm:text-base">
+                  For QA opportunities or questions about my work, email me or reach out on LinkedIn.
+                </p>
+              </div>
+              <div className="min-w-0 space-y-2 md:justify-self-end">
+                <a
+                  href={`mailto:${SITE_PROFILE.email}`}
+                  className="block font-semibold text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4 [overflow-wrap:anywhere]"
+                >
+                  {SITE_PROFILE.email}
+                </a>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium text-[var(--accent-text)]">
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    aria-label="Copy email address"
+                    className="inline-flex min-h-9 items-center gap-1.5 hover:underline"
+                  >
+                    <Copy size={14} aria-hidden="true" />
+                    Copy email
+                  </button>
+                  <a href={SITE_PROFILE.linkedin} target="_blank" rel="noreferrer" className="arrow-link inline-flex min-h-9 items-center gap-1 hover:underline">
+                    LinkedIn
+                    <ArrowUpRight className="arrow-icon" size={13} aria-hidden="true" />
+                  </a>
+                  <a href={SITE_PROFILE.github} target="_blank" rel="noreferrer" className="arrow-link inline-flex min-h-9 items-center gap-1 hover:underline">
+                    GitHub
+                    <ArrowUpRight className="arrow-icon" size={13} aria-hidden="true" />
+                  </a>
+                </div>
+                <p role="status" className={emailCopyStatus === 'idle' ? 'sr-only' : 'text-sm text-[var(--muted)]'}>
+                  {emailCopyStatus === 'copied' && 'Email address copied.'}
+                  {emailCopyStatus === 'failed' && 'Could not copy the email address. You can select and copy it above.'}
+                </p>
+              </div>
+            </div>
+          </section>
         </main>
 
         {/* Animated 1px Hairline Divider */}
@@ -659,11 +564,9 @@ export default function App() {
           aria-hidden="true"
         />
 
-        {/* 5. Minimal Footer */}
         <footer
-          id="contact"
           data-landmark="footer"
-          className="flex flex-col justify-between gap-4 py-10 text-xs text-[var(--muted)] md:flex-row md:items-center"
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-[var(--muted)]"
         >
           {auditMode && (
             <span className="landmark-label" aria-hidden="true">
@@ -685,26 +588,6 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-5 text-[var(--ink)]">
             <a
-              href={SITE_PROFILE.github}
-              target="_blank"
-              rel="noreferrer"
-              className="arrow-link inline-flex items-center gap-0.5 transition-colors hover:text-[var(--accent-text)]"
-            >
-              <span>GitHub</span>
-              <ArrowUpRight className="arrow-icon" size={12} aria-hidden="true" />
-            </a>
-
-            <a
-              href={SITE_PROFILE.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              className="arrow-link inline-flex items-center gap-0.5 transition-colors hover:text-[var(--accent-text)]"
-            >
-              <span>LinkedIn</span>
-              <ArrowUpRight className="arrow-icon" size={12} aria-hidden="true" />
-            </a>
-
-            <a
               href={`${import.meta.env.BASE_URL}version-0.1/index.html`}
               aria-label="View version 0.1 of this portfolio"
               className="transition-colors hover:text-[var(--accent-text)]"
@@ -719,6 +602,50 @@ export default function App() {
             >
               <span>Back to top</span>
               <ArrowUp size={13} aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            className="tabular-mono flex basis-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--hairline)] pt-3 text-xs"
+            role="group"
+            aria-label="Interface controls"
+          >
+            <button
+              type="button"
+              aria-pressed={auditMode}
+              onClick={() => setAuditMode((prev) => !prev)}
+              className={`transition-colors ${
+                auditMode
+                  ? 'text-[var(--accent-text)]'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              [Audit UI{auditMode ? ': On' : ''}]
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={!motionEnabled}
+              disabled={systemReducedMotion}
+              title={
+                systemReducedMotion
+                  ? 'Operating system prefers reduced motion'
+                  : undefined
+              }
+              onClick={() => setUserReducedMotion((prev) => !prev)}
+              className="text-[var(--muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-60"
+            >
+              [Motion: {motionEnabled ? 'On' : 'Reduced'}]
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={theme === 'dark'}
+              onClick={() =>
+                setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
+              }
+              className="text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+            >
+              [Theme: {theme === 'light' ? 'Light' : 'Dark'}]
             </button>
           </div>
         </footer>
