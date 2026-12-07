@@ -15,6 +15,13 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
+test('publishes the canonical page with crawlable production metadata', async ({ page }) => {
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://sanskarbhusal.com.np/')
+  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
+  const robots = await page.goto('/robots.txt')
+  expect(await robots?.text()).toMatch(/User-agent: \*\s+Allow: \//)
+})
+
 test('loads bundled fonts and fits desktop, tablet, and mobile without horizontal overflow', async ({
   page,
 }) => {
@@ -68,9 +75,15 @@ test('shows a text-only site name and loads the favicon and hero portrait', asyn
     return icon.naturalWidth
   })
   expect(iconWidth).toBeGreaterThan(0)
-  await expect
-    .poll(() => portrait.evaluate((image: HTMLImageElement) => image.naturalWidth))
-    .toBeGreaterThan(868)
+  expect(await portrait.evaluate(async (image: HTMLImageElement) => {
+    await image.decode()
+    return image.naturalWidth >= image.width
+  })).toBe(true)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  await expect.poll(() => portrait.evaluate((image: HTMLImageElement) => image.currentSrc))
+    .toContain('hero-portrait-420.webp')
 })
 
 test('puts experience first and loads sharp local employer logos', async ({ page }) => {
@@ -107,13 +120,15 @@ test('sweeps the portrait once and clears the entrance styles', async ({ page })
 
   const scan = page.locator('[data-hero-scan]')
   const position = () => scan.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)
-  await page.clock.runFor(420)
-  await expect(scan).toBeVisible()
+  await expect.poll(async () => {
+    await page.clock.runFor(100)
+    return scan.isVisible()
+  }).toBe(true)
   const firstPosition = await position()
   await page.clock.runFor(350)
   expect(await position()).toBeGreaterThan(firstPosition)
 
-  await page.clock.runFor(1400)
+  await page.clock.runFor(2200)
   await expect(scan).toBeHidden()
   await expect(page.locator('[data-hero-guides]')).toBeHidden()
   await expect(photo).toHaveCSS('filter', 'none')
@@ -130,8 +145,10 @@ test('can play the animation on demand with reduced motion', async ({ page }) =>
   await expect(scan).toBeHidden()
 
   await page.getByRole('button', { name: 'Replay animation' }).click()
-  await page.clock.runFor(600)
-  await expect(scan).toBeVisible()
+  await expect.poll(async () => {
+    await page.clock.runFor(100)
+    return scan.isVisible()
+  }).toBe(true)
   await page.getByRole('button', { name: 'Accessibility settings' }).click()
   await expect(page.getByRole('button', { name: 'Reduce motion' })).toBeDisabled()
 })

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
+import type { gsap } from 'gsap'
 import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, RotateCcw } from 'lucide-react'
 import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
@@ -17,8 +15,6 @@ import {
   type ProjectItem,
 } from './data/projects'
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
-
 const STORAGE_KEYS = {
   theme: 'sanskar-swiss-theme',
   motion: 'sanskar-swiss-motion',
@@ -26,6 +22,7 @@ const STORAGE_KEYS = {
 } as const
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+type MotionEngine = typeof import('./motion')
 
 function readStorage(key: string): string | null {
   try {
@@ -101,6 +98,7 @@ export default function App() {
     () => false,
   )
   const motionEnabled = !systemReducedMotion && !userReducedMotion
+  const [motion, setMotion] = useState<MotionEngine | null>(null)
 
   const [auditMode, setAuditMode] = useState(false)
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null)
@@ -133,8 +131,30 @@ export default function App() {
     const textSize = largerText ? 'large' : 'default'
     document.documentElement.dataset.textSize = textSize
     writeStorage(STORAGE_KEYS.textSize, textSize)
-    ScrollTrigger.refresh()
   }, [largerText])
+
+  useEffect(() => {
+    if (!motionEnabled || motion) return
+
+    let cancelled = false
+    let frame = window.requestAnimationFrame(() => {
+      // Let the first frame paint before fetching the animation code.
+      frame = window.requestAnimationFrame(() => {
+        void import('./motion').then((engine) => {
+          if (!cancelled) setMotion(engine)
+        }, () => {})
+      })
+    })
+
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+    }
+  }, [motionEnabled, motion])
+
+  useEffect(() => {
+    motion?.ScrollTrigger.refresh()
+  }, [largerText, motion])
 
   // Live viewport dimensions
   useEffect(() => {
@@ -167,7 +187,7 @@ export default function App() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [activeProject, auditMode])
 
-  const playHeroEntrance = useCallback(() => {
+  const playHeroEntrance = useCallback((gsap: MotionEngine['gsap']) => {
     const hero = heroRef.current
     const photo = heroPhotoRef.current
     if (!hero || !photo) return
@@ -185,7 +205,7 @@ export default function App() {
         }, 0)
         .from(select('[data-hero-rule]'), { scaleX: 0, duration: 0.65, clearProps: 'transform' }, 0.16)
         .from(select('[data-hero-reveal]'), {
-          y: 12, opacity: 0, duration: 0.48, stagger: 0.08, clearProps: 'transform,opacity',
+          y: 12, duration: 0.48, stagger: 0.08, clearProps: 'transform',
         }, 0.2)
         .fromTo(
           photo,
@@ -203,27 +223,31 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    let cancelled = false
     const photo = heroPhotoRef.current
+    if (!motionEnabled || !motion || heroIntroPlayedRef.current || !photo) return
 
-    if (motionEnabled && !heroIntroPlayedRef.current && photo) {
-      void photo.decode().catch(() => undefined).then(() => {
-        if (!cancelled && !heroIntroPlayedRef.current) playHeroEntrance()
-      })
-    }
+    let cancelled = false
+    void photo.decode().catch(() => undefined).then(() => {
+      if (!cancelled && !heroIntroPlayedRef.current) playHeroEntrance(motion.gsap)
+    })
+    return () => { cancelled = true }
+  }, [motionEnabled, motion, playHeroEntrance])
 
-    return () => {
-      cancelled = true
-      heroEntranceRef.current?.revert()
-      heroEntranceRef.current = null
-    }
-  }, [motionEnabled, playHeroEntrance])
+  useEffect(() => () => {
+    heroEntranceRef.current?.revert()
+    heroEntranceRef.current = null
+  }, [motionEnabled])
+
+  const replayHeroEntrance = () => {
+    void import('./motion').then(({ gsap }) => playHeroEntrance(gsap), () => {})
+  }
 
   // Draw the dividers and experience timeline as they scroll into view.
   useEffect(() => {
     const root = rootRef.current
-    if (!root) return
+    if (!root || !motionEnabled || !motion) return
 
+    const { gsap } = motion
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia()
 
@@ -278,7 +302,7 @@ export default function App() {
     }, root)
 
     return () => ctx.revert()
-  }, [motionEnabled])
+  }, [motionEnabled, motion])
 
   const handleCopyEmail = async () => {
     const copied = await copyToClipboard(SITE_PROFILE.email)
@@ -290,8 +314,8 @@ export default function App() {
   }
 
   const handleBackToTop = () => {
-    if (motionEnabled && !window.matchMedia(REDUCED_MOTION_QUERY).matches) {
-      gsap.to(window, {
+    if (motionEnabled && motion && !window.matchMedia(REDUCED_MOTION_QUERY).matches) {
+      motion.gsap.to(window, {
         scrollTo: { y: 0 },
         duration: 0.75,
         ease: 'power3.out',
@@ -414,6 +438,12 @@ export default function App() {
                   <img
                     ref={heroPhotoRef}
                     src={`${import.meta.env.BASE_URL}hero-portrait.webp`}
+                    srcSet={[
+                      `${import.meta.env.BASE_URL}hero-portrait-420.webp 420w`,
+                      `${import.meta.env.BASE_URL}hero-portrait-720.webp 720w`,
+                      `${import.meta.env.BASE_URL}hero-portrait.webp 1085w`,
+                    ].join(', ')}
+                    sizes="(min-width: 1024px) 22rem, (min-width: 768px) 19rem, (min-width: 640px) 11rem, 8rem"
                     alt="Portrait of Sanskar Bhusal"
                     width="1085"
                     height="1450"
@@ -426,7 +456,7 @@ export default function App() {
               </figure>
               <button
                 type="button"
-                onClick={playHeroEntrance}
+                onClick={replayHeroEntrance}
                 className="mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-[var(--accent-text)] underline underline-offset-4"
               >
                 <RotateCcw size={14} aria-hidden="true" />
@@ -493,6 +523,7 @@ export default function App() {
           <QaCaseStudies
             auditMode={auditMode}
             motionEnabled={motionEnabled}
+            gsapEngine={motionEnabled ? motion?.gsap : undefined}
             onToggleAudit={() => setAuditMode((prev) => !prev)}
           />
 
@@ -668,7 +699,7 @@ export default function App() {
       {/* QA Stress-Test [Audit UI] Overlay */}
       <AuditOverlay
         active={auditMode}
-        motionEnabled={motionEnabled}
+        gsapEngine={motionEnabled ? motion?.gsap : undefined}
         viewport={viewport}
       />
     </div>

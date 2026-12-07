@@ -1,15 +1,17 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowUpRight, Check, ChevronDown, Focus, Play } from 'lucide-react'
+import type { gsap } from 'gsap'
 import KeyboardReplay from './KeyboardReplay'
 import TcpReplay from './TcpReplay'
 
 interface QaCaseStudiesProps {
   auditMode: boolean
   motionEnabled: boolean
+  gsapEngine?: typeof gsap
   onToggleAudit: () => void
 }
 
-export default function QaCaseStudies({ auditMode, motionEnabled, onToggleAudit }: QaCaseStudiesProps) {
+export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, onToggleAudit }: QaCaseStudiesProps) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [showReplay, setShowReplay] = useState(true)
   const [replayRun, setReplayRun] = useState(0)
@@ -88,7 +90,7 @@ export default function QaCaseStudies({ auditMode, motionEnabled, onToggleAudit 
           </div>
 
           {showReplay ? (
-            <KeyboardReplay key={replayRun} playing={replayRun > 0} motionEnabled={motionEnabled} />
+            <KeyboardReplay key={replayRun} playing={replayRun > 0} gsapEngine={gsapEngine} />
           ) : (
             <div onKeyDown={closeNotesOnEscape}>
               <p className="mb-3 text-sm leading-relaxed text-[var(--muted)]">

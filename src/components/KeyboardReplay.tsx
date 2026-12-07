@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { gsap } from 'gsap'
+import type { gsap } from 'gsap'
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
 
 const phases = {
@@ -13,10 +13,10 @@ const phases = {
 
 interface KeyboardReplayProps {
   playing: boolean
-  motionEnabled: boolean
+  gsapEngine?: typeof gsap
 }
 
-export default function KeyboardReplay({ playing, motionEnabled }: KeyboardReplayProps) {
+export default function KeyboardReplay({ playing, gsapEngine }: KeyboardReplayProps) {
   const scene = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const outline = useRef<HTMLDivElement>(null)
@@ -26,10 +26,10 @@ export default function KeyboardReplay({ playing, motionEnabled }: KeyboardRepla
     const container = scene.current
     const content = panel.current
     const focusRing = outline.current
-    if (!playing || !motionEnabled || !container || !content || !focusRing) return
+    if (!playing || !gsapEngine || !container || !content || !focusRing) return
 
-    const context = gsap.context(() => {
-      const timeline = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
+    const context = gsapEngine.context(() => {
+      const timeline = gsapEngine.timeline({ defaults: { ease: 'power2.inOut' } })
       timeline
         .set(content, { autoAlpha: 0, y: -5 })
         .set(focusRing, { y: 0, autoAlpha: 1 })
@@ -49,13 +49,13 @@ export default function KeyboardReplay({ playing, motionEnabled }: KeyboardRepla
     }, container)
 
     return () => context.revert()
-  }, [playing, motionEnabled])
+  }, [playing, gsapEngine])
 
   if (!playing) {
     return <p className="text-sm leading-relaxed text-[var(--muted)]">Watch where the focus outline goes when the project closes.</p>
   }
 
-  if (!motionEnabled) {
+  if (!gsapEngine) {
     return (
       <div role="status" className="qa-replay-summary">
         <p><strong>Before the fix</strong> {phases.lost}</p>

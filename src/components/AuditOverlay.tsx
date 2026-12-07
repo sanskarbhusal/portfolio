@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { gsap } from 'gsap'
+import type { gsap } from 'gsap'
 
 interface AuditOverlayProps {
   active: boolean
-  motionEnabled: boolean
+  gsapEngine?: typeof gsap
   viewport: { width: number; height: number }
 }
 
@@ -22,7 +22,7 @@ function describeElement(el: Element | null): string {
 
 export default function AuditOverlay({
   active,
-  motionEnabled,
+  gsapEngine,
   viewport,
 }: AuditOverlayProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -51,39 +51,23 @@ export default function AuditOverlay({
 
   // Animation #5: Smooth GSAP fade/slide for architectural rulers and audit HUD
   useEffect(() => {
-    if (!active || !overlayRef.current) return
+    if (!active || !gsapEngine || !overlayRef.current) return
 
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia()
-
-      mm.add(
-        {
-          reduced: '(prefers-reduced-motion: reduce)',
-          animate: '(prefers-reduced-motion: no-preference)',
-        },
-        (context) => {
-          const shouldAnimate = motionEnabled && !context.conditions?.reduced
-          if (!shouldAnimate) {
-            gsap.set('[data-audit-piece]', { opacity: 1, y: 0, clearProps: 'transform' })
-            return
-          }
-
-          gsap.fromTo(
-            '[data-audit-ruler]',
-            { opacity: 0, y: -8 },
-            { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', clearProps: 'transform' },
-          )
-          gsap.fromTo(
-            '[data-audit-hud]',
-            { opacity: 0, y: 12 },
-            { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', clearProps: 'transform' },
-          )
-        },
+    const ctx = gsapEngine.context(() => {
+      gsapEngine.fromTo(
+        '[data-audit-ruler]',
+        { opacity: 0, y: -8 },
+        { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', clearProps: 'transform' },
+      )
+      gsapEngine.fromTo(
+        '[data-audit-hud]',
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out', clearProps: 'transform' },
       )
     }, overlayRef)
 
     return () => ctx.revert()
-  }, [active, motionEnabled])
+  }, [active, gsapEngine])
 
   if (!active) return null
 
@@ -91,7 +75,6 @@ export default function AuditOverlay({
     <div ref={overlayRef} className="pointer-events-none fixed inset-0 z-40">
       {/* Subtle top architectural width ruler */}
       <div
-        data-audit-piece
         data-audit-ruler
         aria-hidden="true"
         className="fixed inset-x-0 top-0 h-5 border-b border-[var(--accent)] bg-[var(--bg)]"
@@ -105,7 +88,6 @@ export default function AuditOverlay({
 
       {/* Live DOM QA Audit Readout */}
       <aside
-        data-audit-piece
         data-audit-hud
         aria-label="UI Audit telemetry"
         className="fixed right-4 bottom-4 max-w-[calc(100vw-2rem)] border border-[var(--accent)] bg-[var(--bg)] px-3.5 py-2.5 tabular-mono text-[11px] text-[var(--ink)]"
