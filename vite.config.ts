@@ -62,6 +62,10 @@ type FigmaSiteConfiguration = {
   }
   openGraph?: {
     image?: string
+    imageAlt?: string
+    imageType?: string
+    imageWidth?: number
+    imageHeight?: number
   }
   analytics?: {
     googleAnalyticsId?: string
@@ -94,7 +98,7 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   // Imported HTML keeps its own favicon. New Makes use PNG because Google Search does not
   // support SVG favicons, even though browsers do.
   const favicon = config.icons?.icon ?? '/favicon.png'
-  const socialImage = config.openGraph?.image ?? ''
+  const { image: socialImage, imageAlt, imageType, imageWidth, imageHeight } = config.openGraph ?? {}
   const language = sanitizeHtmlValue(config.language) || 'en'
   const googleAnalyticsId = sanitizeHtmlValue(config.analytics?.googleAnalyticsId)
   const headStart = config.customScripts?.headStart ?? ''
@@ -152,11 +156,24 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
           tags.push({ tag: 'meta', attrs: { property: 'og:description', content: description }, injectTo: 'head' })
         }
         if (socialImage) {
+          tags.push({ tag: 'meta', attrs: { property: 'og:image', content: socialImage }, injectTo: 'head' })
+          const imageProperties = {
+            'og:image:type': imageType,
+            'og:image:width': imageWidth,
+            'og:image:height': imageHeight,
+            'og:image:alt': imageAlt,
+          }
+          for (const [property, content] of Object.entries(imageProperties)) {
+            if (content === undefined) continue
+            tags.push({ tag: 'meta', attrs: { property, content: String(content) }, injectTo: 'head' })
+          }
           tags.push(
-            { tag: 'meta', attrs: { property: 'og:image', content: socialImage }, injectTo: 'head' },
             { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' }, injectTo: 'head' },
             { tag: 'meta', attrs: { name: 'twitter:image', content: socialImage }, injectTo: 'head' },
           )
+          if (imageAlt) {
+            tags.push({ tag: 'meta', attrs: { name: 'twitter:image:alt', content: imageAlt }, injectTo: 'head' })
+          }
         }
 
         if (googleAnalyticsId) {

@@ -22,6 +22,34 @@ test('publishes the canonical page with crawlable production metadata', async ({
   expect(await robots?.text()).toMatch(/User-agent: \*\s+Allow: \//)
 })
 
+test('publishes social preview metadata with a decodable image at the advertised size', async ({ page }) => {
+  const siteUrl = 'https://sanskarbhusal.com.np/'
+  const imageUrl = new URL('portfolio-open-graph.jpg', siteUrl)
+  const properties = {
+    'og:type': 'website',
+    'og:url': siteUrl,
+    'og:title': 'Sanskar Bhusal — QA Engineer',
+    'og:image': imageUrl.href,
+    'og:image:type': 'image/jpeg',
+    'og:image:width': '1200',
+    'og:image:height': '630',
+  }
+  for (const [property, content] of Object.entries(properties)) {
+    await expect(page.locator(`meta[property="${property}"]`)).toHaveAttribute('content', content)
+  }
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /portrait.*sanskarbhusal\.com\.np/)
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
+  await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', imageUrl.href)
+
+  const dimensions = await page.evaluate(async (path) => {
+    const image = new Image()
+    image.src = path
+    await image.decode()
+    return [image.naturalWidth, image.naturalHeight]
+  }, imageUrl.pathname)
+  expect(dimensions).toEqual([1200, 630])
+})
+
 test('loads bundled fonts and fits desktop, tablet, and mobile without horizontal overflow', async ({
   page,
 }) => {
@@ -347,6 +375,7 @@ test('reveals headings on scroll and clears motion when reduced motion is reques
 })
 
 test('preserves the published portfolio archive and its local assets', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('link', { name: 'View version 0.1 of this portfolio' }).click()
   await expect(page).toHaveURL(/\/version-0\.1\/index\.html$/)
   await expect(page.locator('.project-card')).toHaveCount(6)
