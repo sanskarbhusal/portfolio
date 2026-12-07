@@ -142,6 +142,16 @@
   letter-spacing: -0.035em;
 }
 
+.hero-role-rule {
+  display: block;
+  width: 3.75rem;
+  height: 3px;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: var(--qa-pass);
+  transform-origin: left;
+}
+
 .portfolio-portrait {
   position: relative;
   aspect-ratio: 1 / 1.06;
@@ -162,6 +172,54 @@
   border: 1px solid var(--hairline);
   border-radius: 0.25rem 2rem 0.25rem 0.25rem;
   background: radial-gradient(circle at 58% 38%, var(--surface-hover), var(--surface));
+}
+
+.portrait-corner-guides,
+.portrait-scan {
+  position: absolute;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portrait-corner-guides {
+  inset: clamp(0.5rem, 2vw, 1rem);
+  color: #b9f5d6;
+  filter: drop-shadow(0 0 3px #2d644f);
+}
+
+.portrait-corner-guides::before,
+.portrait-corner-guides::after {
+  position: absolute;
+  width: clamp(0.8rem, 2vw, 1.4rem);
+  aspect-ratio: 1;
+  content: '';
+}
+
+.portrait-corner-guides::before {
+  inset: 0 auto auto 0;
+  border-block-start: 2px solid;
+  border-inline-start: 2px solid;
+}
+
+.portrait-corner-guides::after {
+  inset: auto 0 0 auto;
+  border-block-end: 2px solid;
+  border-inline-end: 2px solid;
+}
+
+.portrait-scan {
+  inset: 0;
+  background: linear-gradient(rgb(117 226 179 / 45%), transparent) top / 100% 2.25rem no-repeat;
+}
+
+.portrait-scan::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: #c5ffe3;
+  box-shadow: 0 0 0.6rem #3d8465;
+  content: '';
 }
 
 .experience-line {

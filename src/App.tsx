@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
@@ -109,6 +109,7 @@ export default function App() {
   const [nepalTime, setNepalTime] = useState(() => formatNepalTime(new Date()))
 
   const rootRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
   const copyTimerRef = useRef<number | undefined>(undefined)
   const heroAnimatedRef = useRef(false)
 
@@ -154,7 +155,52 @@ export default function App() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [activeProject, auditMode])
 
-  // GSAP Animation #1 (Hero Mask Reveal) & #2 (ScrollTrigger Hairline Draw-In)
+  useLayoutEffect(() => {
+    if (!motionEnabled) {
+      heroAnimatedRef.current = true
+      return
+    }
+
+    const hero = heroRef.current
+    if (!hero || heroAnimatedRef.current) return
+
+    const context = gsap.context(() => {
+      const select = gsap.utils.selector(hero)
+      const photo = select('[data-hero-portrait] img')
+      const guides = select('[data-hero-guides]')
+      const scan = select('[data-hero-scan]')
+
+      gsap.timeline({
+        defaults: { ease: 'power3.out' },
+        onComplete: () => {
+          heroAnimatedRef.current = true
+        },
+      })
+        .from(select('[data-hero-heading]'), {
+          x: -16, opacity: 0.72, duration: 0.55, stagger: 0.08, clearProps: 'transform,opacity',
+        }, 0)
+        .from(select('[data-hero-rule]'), { scaleX: 0, duration: 0.65, clearProps: 'transform' }, 0.16)
+        .from(select('[data-hero-reveal]'), {
+          y: 12, opacity: 0, duration: 0.48, stagger: 0.08, clearProps: 'transform,opacity',
+        }, 0.2)
+        .fromTo(
+          photo,
+          { scale: 1.12, filter: 'saturate(0.15)' },
+          { scale: 1, filter: 'saturate(1)', duration: 1.15, clearProps: 'transform,filter' },
+          0,
+        )
+        .fromTo(guides, { scale: 1.12, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.38 }, 0.05)
+        .addLabel('scan', 0.12)
+        .fromTo(scan, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.18 }, 'scan')
+        .fromTo(scan, { yPercent: -7 }, { yPercent: 100, duration: 1.15, ease: 'power1.inOut' }, 'scan')
+        .set(scan, { clearProps: 'visibility,opacity,transform' }, '>')
+        .to(guides, { autoAlpha: 0, duration: 0.24, clearProps: 'visibility,opacity,transform' }, '<')
+    }, hero)
+
+    return () => context.revert()
+  }, [motionEnabled])
+
+  // Draw the dividers and experience timeline as they scroll into view.
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -169,56 +215,14 @@ export default function App() {
         },
         (context) => {
           const shouldAnimate = motionEnabled && !context.conditions?.reduced
-          const heroLines = gsap.utils.toArray<HTMLElement>('.hero-mask-line')
-          const heroDetails = gsap.utils.toArray<HTMLElement>('[data-hero-reveal]')
-          const portrait = root.querySelector<HTMLElement>('[data-hero-portrait]')
           const experienceProgress = root.querySelector<HTMLElement>('[data-experience-progress]')
           const hairlines = gsap.utils.toArray<HTMLElement>('[data-hairline]')
 
           if (!shouldAnimate) {
-            gsap.set(heroLines, { yPercent: 0, clearProps: 'transform' })
             gsap.set(hairlines, { scaleX: 1, clearProps: 'transform' })
-            heroAnimatedRef.current = true
             return
           }
 
-          // 1. Hero Mask Reveal (runs once on initial load)
-          if (!heroAnimatedRef.current) {
-            const entrance = gsap.timeline({
-              onComplete: () => {
-                heroAnimatedRef.current = true
-              },
-            })
-            entrance
-              .fromTo(heroLines, { yPercent: 110 }, {
-                yPercent: 0,
-                duration: 0.9,
-                stagger: 0.08,
-                ease: 'power4.out',
-                clearProps: 'transform',
-              })
-              .fromTo(heroDetails, { opacity: 0, y: 14 }, {
-                opacity: 1,
-                y: 0,
-                duration: 0.68,
-                stagger: 0.1,
-                ease: 'power2.out',
-                clearProps: 'opacity,transform',
-              }, 0.24)
-
-            if (portrait) {
-              entrance.fromTo(
-                portrait,
-                { clipPath: 'inset(11% 0 11% 22%)', x: 14, opacity: 0 },
-                { clipPath: 'inset(0% 0% 0% 0%)', x: 0, opacity: 1, duration: 0.9, ease: 'power3.out', clearProps: 'clipPath,transform,opacity' },
-                0.02,
-              )
-            }
-          } else {
-            gsap.set(heroLines, { yPercent: 0, clearProps: 'transform' })
-          }
-
-          // 2. Hairline Draw-In via ScrollTrigger
           hairlines.forEach((line) => {
             gsap.fromTo(
               line,
@@ -333,6 +337,7 @@ export default function App() {
           )}
 
           <section
+            ref={heroRef}
             aria-labelledby="hero-heading"
             className="grid items-center gap-6 py-10 sm:py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,0.66fr)] md:gap-12"
           >
@@ -341,15 +346,12 @@ export default function App() {
                 id="hero-heading"
                 className="text-[clamp(2.65rem,6.3vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.045em] text-[var(--ink)]"
               >
-                <span className="block overflow-hidden pb-[0.06em]">
-                  <span className="hero-mask-line block">{SITE_PROFILE.name}</span>
-                </span>
-                <span className="block overflow-hidden pb-[0.08em] text-[0.78em] text-[var(--accent-text)]">
-                  <span className="hero-mask-line block">
-                    {SITE_PROFILE.role}
-                  </span>
+                <span data-hero-heading className="block pb-[0.06em]">{SITE_PROFILE.name}</span>
+                <span data-hero-heading className="block pb-[0.08em] text-[0.78em] text-[var(--accent-text)]">
+                  {SITE_PROFILE.role}
                 </span>
               </h1>
+              <span data-hero-rule className="hero-role-rule" aria-hidden="true" />
 
               <p data-hero-reveal className="mt-5 max-w-[31rem] text-base leading-relaxed text-[var(--muted)] sm:text-lg">
                 I test an applicant tracking system at <strong className="font-semibold text-[var(--ink)]">Recruitable ATS</strong>.
@@ -377,6 +379,8 @@ export default function App() {
                   fetchPriority="high"
                   className="size-full object-cover object-top"
                 />
+                <span data-hero-guides className="portrait-corner-guides" aria-hidden="true" />
+                <span data-hero-scan className="portrait-scan" aria-hidden="true" />
               </div>
             </figure>
           </section>

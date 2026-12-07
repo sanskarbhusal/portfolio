@@ -95,6 +95,28 @@ test('puts experience first and loads sharp local employer logos', async ({ page
   )).toBe(true)
 })
 
+test('sweeps the portrait once and clears the entrance styles', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const start = new Date('2026-12-07T12:00:00Z')
+  await page.clock.install({ time: start })
+  await page.clock.pauseAt(new Date(start.getTime() + 1000))
+  await page.goto('/?hero=scan')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+  const scan = page.locator('[data-hero-scan]')
+  const position = () => scan.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)
+  await page.clock.runFor(420)
+  await expect(scan).toBeVisible()
+  const firstPosition = await position()
+  await page.clock.runFor(350)
+  expect(await position()).toBeGreaterThan(firstPosition)
+
+  await page.clock.runFor(1000)
+  await expect(scan).toBeHidden()
+  await expect(page.locator('[data-hero-guides]')).toBeHidden()
+  await expect(page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })).toHaveCSS('filter', 'none')
+})
+
 test('persists theme and motion controls and renders live NPT + viewport footer telemetry', async ({
   page,
 }) => {
@@ -105,7 +127,8 @@ test('persists theme and motion controls and renders live NPT + viewport footer 
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('button', { name: '[Motion: Reduced]' })).toBeVisible()
-  await expect(page.locator('.hero-mask-line').first()).toHaveCSS('transform', 'none')
+  await expect(page.locator('[data-hero-heading]').first()).toHaveCSS('transform', 'none')
+  await expect(page.locator('[data-hero-scan]')).toBeHidden()
   await expect(page.locator('footer')).toContainText('NPT')
   await expect(page.locator('footer')).toContainText('1440×900')
 })
