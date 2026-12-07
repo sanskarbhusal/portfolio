@@ -102,6 +102,8 @@ test('sweeps the portrait once and clears the entrance styles', async ({ page })
   await page.clock.pauseAt(new Date(start.getTime() + 1000))
   await page.goto('/?hero=scan')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const photo = page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })
+  await photo.evaluate((image: HTMLImageElement) => image.decode())
 
   const scan = page.locator('[data-hero-scan]')
   const position = () => scan.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)
@@ -111,10 +113,26 @@ test('sweeps the portrait once and clears the entrance styles', async ({ page })
   await page.clock.runFor(350)
   expect(await position()).toBeGreaterThan(firstPosition)
 
-  await page.clock.runFor(1000)
+  await page.clock.runFor(1400)
   await expect(scan).toBeHidden()
   await expect(page.locator('[data-hero-guides]')).toBeHidden()
-  await expect(page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })).toHaveCSS('filter', 'none')
+  await expect(photo).toHaveCSS('filter', 'none')
+})
+
+test('can play the animation on demand with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const start = new Date('2026-12-07T12:00:00Z')
+  await page.clock.install({ time: start })
+  await page.clock.pauseAt(new Date(start.getTime() + 1000))
+  await page.goto('/?hero=replay')
+  const scan = page.locator('[data-hero-scan]')
+  await page.clock.runFor(600)
+  await expect(scan).toBeHidden()
+
+  await page.getByRole('button', { name: 'Replay animation' }).click()
+  await page.clock.runFor(600)
+  await expect(scan).toBeVisible()
+  await expect(page.getByRole('button', { name: '[Motion: Reduced]' })).toBeDisabled()
 })
 
 test('persists theme and motion controls and renders live NPT + viewport footer telemetry', async ({

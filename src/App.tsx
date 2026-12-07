@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
-import { ArrowDown, ArrowUp, ArrowUpRight, Copy } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Copy, RotateCcw } from 'lucide-react'
 import AuditOverlay from './components/AuditOverlay'
 import ProjectCard from './components/ProjectCard'
 import ProjectDialog from './components/ProjectDialog'
@@ -110,8 +110,10 @@ export default function App() {
 
   const rootRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLElement>(null)
+  const heroPhotoRef = useRef<HTMLImageElement>(null)
+  const heroEntranceRef = useRef<gsap.Context | null>(null)
   const copyTimerRef = useRef<number | undefined>(undefined)
-  const heroAnimatedRef = useRef(false)
+  const heroIntroPlayedRef = useRef(false)
 
   // Sync Light/Dark theme attribute
   useEffect(() => {
@@ -155,27 +157,19 @@ export default function App() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [activeProject, auditMode])
 
-  useLayoutEffect(() => {
-    if (!motionEnabled) {
-      heroAnimatedRef.current = true
-      return
-    }
-
+  const playHeroEntrance = useCallback(() => {
     const hero = heroRef.current
-    if (!hero || heroAnimatedRef.current) return
+    const photo = heroPhotoRef.current
+    if (!hero || !photo) return
 
-    const context = gsap.context(() => {
+    heroIntroPlayedRef.current = true
+    heroEntranceRef.current?.revert()
+    heroEntranceRef.current = gsap.context(() => {
       const select = gsap.utils.selector(hero)
-      const photo = select('[data-hero-portrait] img')
       const guides = select('[data-hero-guides]')
       const scan = select('[data-hero-scan]')
 
-      gsap.timeline({
-        defaults: { ease: 'power3.out' },
-        onComplete: () => {
-          heroAnimatedRef.current = true
-        },
-      })
+      gsap.timeline({ defaults: { ease: 'power3.out' } })
         .from(select('[data-hero-heading]'), {
           x: -16, opacity: 0.72, duration: 0.55, stagger: 0.08, clearProps: 'transform,opacity',
         }, 0)
@@ -186,19 +180,34 @@ export default function App() {
         .fromTo(
           photo,
           { scale: 1.12, filter: 'saturate(0.15)' },
-          { scale: 1, filter: 'saturate(1)', duration: 1.15, clearProps: 'transform,filter' },
+          { scale: 1, filter: 'saturate(1)', duration: 1.55, clearProps: 'transform,filter' },
           0,
         )
         .fromTo(guides, { scale: 1.12, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.38 }, 0.05)
         .addLabel('scan', 0.12)
         .fromTo(scan, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.18 }, 'scan')
-        .fromTo(scan, { yPercent: -7 }, { yPercent: 100, duration: 1.15, ease: 'power1.inOut' }, 'scan')
+        .fromTo(scan, { yPercent: -7 }, { yPercent: 100, duration: 1.75, ease: 'power1.inOut' }, 'scan')
         .set(scan, { clearProps: 'visibility,opacity,transform' }, '>')
         .to(guides, { autoAlpha: 0, duration: 0.24, clearProps: 'visibility,opacity,transform' }, '<')
     }, hero)
+  }, [])
 
-    return () => context.revert()
-  }, [motionEnabled])
+  useEffect(() => {
+    let cancelled = false
+    const photo = heroPhotoRef.current
+
+    if (motionEnabled && !heroIntroPlayedRef.current && photo) {
+      void photo.decode().catch(() => undefined).then(() => {
+        if (!cancelled && !heroIntroPlayedRef.current) playHeroEntrance()
+      })
+    }
+
+    return () => {
+      cancelled = true
+      heroEntranceRef.current?.revert()
+      heroEntranceRef.current = null
+    }
+  }, [motionEnabled, playHeroEntrance])
 
   // Draw the dividers and experience timeline as they scroll into view.
   useEffect(() => {
@@ -369,20 +378,31 @@ export default function App() {
               </div>
             </div>
 
-            <figure data-hero-portrait className="portfolio-portrait w-full max-w-[8rem] justify-self-start sm:max-w-[11rem] md:max-w-[19rem] md:justify-self-end lg:max-w-[22rem]">
-              <div className="portfolio-portrait-image overflow-hidden">
-                <img
-                  src={`${import.meta.env.BASE_URL}hero-portrait.webp`}
-                  alt="Portrait of Sanskar Bhusal"
-                  width="1085"
-                  height="1450"
-                  fetchPriority="high"
-                  className="size-full object-cover object-top"
-                />
-                <span data-hero-guides className="portrait-corner-guides" aria-hidden="true" />
-                <span data-hero-scan className="portrait-scan" aria-hidden="true" />
-              </div>
-            </figure>
+            <div className="w-full max-w-[8rem] justify-self-start sm:max-w-[11rem] md:max-w-[19rem] md:justify-self-end lg:max-w-[22rem]">
+              <figure className="portfolio-portrait">
+                <div className="portfolio-portrait-image overflow-hidden">
+                  <img
+                    ref={heroPhotoRef}
+                    src={`${import.meta.env.BASE_URL}hero-portrait.webp`}
+                    alt="Portrait of Sanskar Bhusal"
+                    width="1085"
+                    height="1450"
+                    fetchPriority="high"
+                    className="size-full object-cover object-top"
+                  />
+                  <span data-hero-guides className="portrait-corner-guides" aria-hidden="true" />
+                  <span data-hero-scan className="portrait-scan" aria-hidden="true" />
+                </div>
+              </figure>
+              <button
+                type="button"
+                onClick={playHeroEntrance}
+                className="mt-2 inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-[var(--accent-text)] underline underline-offset-4"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                Replay animation
+              </button>
+            </div>
           </section>
 
           <section
