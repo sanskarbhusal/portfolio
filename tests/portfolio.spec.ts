@@ -132,19 +132,41 @@ test('can play the animation on demand with reduced motion', async ({ page }) =>
   await page.getByRole('button', { name: 'Replay animation' }).click()
   await page.clock.runFor(600)
   await expect(scan).toBeVisible()
-  await expect(page.getByRole('button', { name: '[Motion: Reduced]' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Accessibility settings' }).click()
+  await expect(page.getByRole('button', { name: 'Reduce motion' })).toBeDisabled()
 })
 
-test('persists theme and motion controls and renders live NPT + viewport footer telemetry', async ({
+test('opens accessibility settings by keyboard and persists all preferences', async ({
   page,
 }) => {
-  await expect(page.getByRole('button', { name: '[Theme: Light]' })).toBeVisible()
-  await page.getByRole('button', { name: '[Theme: Light]' }).click()
-  await page.getByRole('button', { name: '[Motion: On]' }).click()
+  const nav = page.getByRole('navigation', { name: 'Primary' })
+  const settings = nav.getByRole('button', { name: 'Accessibility settings' })
+  const panel = nav.getByRole('group', { name: 'Accessibility settings' })
+  const motion = panel.getByRole('button', { name: 'Reduce motion' })
+  const theme = panel.getByRole('button', { name: 'Dark theme' })
+  const textSize = panel.getByRole('button', { name: 'Larger text' })
+
+  await settings.focus()
+  await page.keyboard.press('Enter')
+  await expect(settings).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(motion).toBeFocused()
+  await page.keyboard.press('Space')
+  await theme.click()
+  await textSize.click()
+  await page.keyboard.press('Escape')
+  await expect(panel).toBeHidden()
+  await expect(settings).toBeFocused()
   await page.reload()
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.getByRole('button', { name: '[Motion: Reduced]' })).toBeVisible()
+  await expect(page.locator('html')).toHaveCSS('font-size', '18px')
+  await settings.click()
+  await expect(motion).toHaveAttribute('aria-pressed', 'true')
+  await expect(theme).toHaveAttribute('aria-pressed', 'true')
+  await expect(textSize).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('heading', { level: 1 }).click()
+  await expect(panel).toBeHidden()
   await expect(page.locator('[data-hero-heading]').first()).toHaveCSS('transform', 'none')
   await expect(page.locator('[data-hero-scan]')).toBeHidden()
   await expect(page.locator('footer')).toContainText('NPT')
@@ -284,15 +306,12 @@ test('preserves the published portfolio archive and its local assets', async ({ 
     .toBe(true)
 })
 
-test('[Audit UI] reveals live viewport, focus tracker, and landmark labels', async ({
+test('Audit UI in the navigation reveals live viewport, focus tracker, and landmark labels', async ({
   page,
 }) => {
-  const auditBtn = page.getByRole('button', { name: '[Audit UI]' })
+  const auditBtn = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Audit UI', exact: true })
   await auditBtn.click()
-  await expect(page.getByRole('button', { name: '[Audit UI: On]' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(auditBtn).toHaveAttribute('aria-pressed', 'true')
 
   const hud = page.getByLabel('UI Audit telemetry')
   await expect(hud).toContainText('1440 × 900')
@@ -341,7 +360,8 @@ test('navigates to Contact, copies the email address, and respects reduced motio
   )
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(page.getByRole('button', { name: '[Motion: Reduced]' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Accessibility settings' }).click()
+  await expect(page.getByRole('button', { name: 'Reduce motion' })).toBeDisabled()
 })
 
 async function auditA11y(page: Page, contextLabel: string) {
@@ -363,13 +383,16 @@ test('passes WCAG 2.2 AA axe-core checks in light, dark, dialog, and Audit UI st
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await auditA11y(page, 'Light default')
 
-  await page.getByRole('button', { name: '[Audit UI]' }).click()
+  const audit = page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Audit UI', exact: true })
+  await audit.click()
   await page.getByRole('button', { name: 'JMessenger', exact: true }).click()
   await auditA11y(page, 'Light + Project dialog + Audit UI')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: '[Audit UI: On]' })).toBeVisible()
+  await expect(audit).toHaveAttribute('aria-pressed', 'true')
 
-  await page.getByRole('button', { name: '[Theme: Light]' }).click()
+  await page.getByRole('button', { name: 'Accessibility settings' }).click()
+  await page.getByRole('button', { name: 'Dark theme' }).click()
+  await auditA11y(page, 'Dark + accessibility settings open + Audit UI')
   await page.getByRole('button', { name: 'Try with your keyboard' }).click()
   await page.getByRole('button', { name: 'Test notes' }).click()
   await auditA11y(page, 'Dark + Keyboard check open + Audit UI')

@@ -69,6 +69,10 @@
   --qa-error: #e6a7b2;
 }
 
+:root[data-text-size='large'] {
+  font-size: 112.5%;
+}
+
 @theme inline {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Product Sans', 'Inter', sans-serif;
@@ -133,6 +137,79 @@
 
 .portfolio-section {
   padding-block: clamp(2.5rem, 5vw, 4rem);
+}
+
+.nav-control {
+  display: inline-flex;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding-inline: 0.6rem;
+  border: 1px solid var(--hairline);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.nav-control:is(:hover, [aria-expanded='true']) {
+  background: var(--surface-hover);
+}
+
+.nav-control[aria-pressed='true'] {
+  border-color: var(--action-bg);
+  background: var(--action-bg);
+  color: var(--action-text);
+}
+
+.accessibility-settings-panel {
+  position: absolute;
+  z-index: 45;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  width: min(17rem, calc(100vw - 2.5rem));
+  padding: 0.55rem;
+  border: 1px solid var(--hairline);
+  border-radius: 0.65rem;
+  background: var(--bg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+  color: var(--ink);
+}
+
+.accessibility-option {
+  display: flex;
+  width: 100%;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.3rem;
+  text-align: start;
+}
+
+.accessibility-option:not(:disabled):hover {
+  background: var(--surface);
+}
+
+.accessibility-option:disabled {
+  cursor: default;
+}
+
+.accessibility-option > span {
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.25rem;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.accessibility-option[aria-pressed='true'] > span {
+  background: var(--action-bg);
+  color: var(--action-text);
 }
 
 .section-heading {

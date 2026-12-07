@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
-import { ArrowDown, ArrowUp, ArrowUpRight, Copy, RotateCcw } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, RotateCcw } from 'lucide-react'
+import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
 import ProjectCard from './components/ProjectCard'
 import ProjectDialog from './components/ProjectDialog'
@@ -21,6 +22,7 @@ gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
 const STORAGE_KEYS = {
   theme: 'sanskar-swiss-theme',
   motion: 'sanskar-swiss-motion',
+  textSize: 'sanskar-swiss-text-size',
 } as const
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
@@ -92,6 +94,7 @@ export default function App() {
   const [userReducedMotion, setUserReducedMotion] = useState<boolean>(
     () => readStorage(STORAGE_KEYS.motion) === 'reduced',
   )
+  const [largerText, setLargerText] = useState(() => readStorage(STORAGE_KEYS.textSize) === 'large')
   const systemReducedMotion = useSyncExternalStore(
     subscribeSystemReducedMotion,
     getSystemReducedMotion,
@@ -125,6 +128,13 @@ export default function App() {
   useEffect(() => {
     writeStorage(STORAGE_KEYS.motion, userReducedMotion ? 'reduced' : 'on')
   }, [userReducedMotion])
+
+  useEffect(() => {
+    const textSize = largerText ? 'large' : 'default'
+    document.documentElement.dataset.textSize = textSize
+    writeStorage(STORAGE_KEYS.textSize, textSize)
+    ScrollTrigger.refresh()
+  }, [largerText])
 
   // Live viewport dimensions
   useEffect(() => {
@@ -335,6 +345,26 @@ export default function App() {
             <a href="#work" className="hover:text-[var(--ink)]">Projects</a>
             <a href="#about" className="hover:text-[var(--ink)]">About</a>
             <a href="#contact" className="font-semibold text-[var(--ink)] hover:underline">Contact</a>
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                className="nav-control"
+                aria-pressed={auditMode}
+                onClick={() => setAuditMode((current) => !current)}
+              >
+                <Focus size={16} aria-hidden="true" />
+                Audit UI
+              </button>
+              <AccessibilitySettings
+                reducedMotion={!motionEnabled}
+                systemReducedMotion={systemReducedMotion}
+                darkTheme={theme === 'dark'}
+                largerText={largerText}
+                onToggleMotion={() => setUserReducedMotion((current) => !current)}
+                onToggleTheme={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+                onToggleTextSize={() => setLargerText((current) => !current)}
+              />
+            </div>
           </nav>
         </header>
 
@@ -626,50 +656,6 @@ export default function App() {
             >
               <span>Back to top</span>
               <ArrowUp size={13} aria-hidden="true" />
-            </button>
-          </div>
-          <div
-            className="tabular-mono flex basis-full flex-wrap items-center gap-x-4 gap-y-2 border-t border-[var(--hairline)] pt-3 text-xs"
-            role="group"
-            aria-label="Interface controls"
-          >
-            <button
-              type="button"
-              aria-pressed={auditMode}
-              onClick={() => setAuditMode((prev) => !prev)}
-              className={`transition-colors ${
-                auditMode
-                  ? 'text-[var(--accent-text)]'
-                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              [Audit UI{auditMode ? ': On' : ''}]
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={!motionEnabled}
-              disabled={systemReducedMotion}
-              title={
-                systemReducedMotion
-                  ? 'Operating system prefers reduced motion'
-                  : undefined
-              }
-              onClick={() => setUserReducedMotion((prev) => !prev)}
-              className="text-[var(--muted)] transition-colors hover:text-[var(--ink)] disabled:opacity-60"
-            >
-              [Motion: {motionEnabled ? 'On' : 'Reduced'}]
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={theme === 'dark'}
-              onClick={() =>
-                setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
-              }
-              className="text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-            >
-              [Theme: {theme === 'light' ? 'Light' : 'Dark'}]
             </button>
           </div>
         </footer>
