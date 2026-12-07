@@ -72,12 +72,12 @@ export default function ProjectDialog({ project, onClose }: ProjectDialogProps) 
             {(project.repoUrl || project.liveUrl) && (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
                 {project.repoUrl && (
-                  <a href={project.repoUrl} target="_blank" rel="noreferrer" className="arrow-link inline-flex items-center gap-1 underline underline-offset-4">
+                  <a href={project.repoUrl} target="_blank" rel="noreferrer" className="text-link arrow-link inline-flex items-center gap-1">
                     Repository <ArrowUpRight className="arrow-icon" size={14} aria-hidden="true" />
                   </a>
                 )}
                 {project.liveUrl && (
-                  <a href={project.liveUrl} target="_blank" rel="noreferrer" className="arrow-link inline-flex items-center gap-1 underline underline-offset-4">
+                  <a href={project.liveUrl} target="_blank" rel="noreferrer" className="text-link arrow-link inline-flex items-center gap-1">
                     Live site <ArrowUpRight className="arrow-icon" size={14} aria-hidden="true" />
                   </a>
                 )}

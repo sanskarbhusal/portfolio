@@ -2,6 +2,12 @@
 
 Personal portfolio for Sanskar Bhusal, a QA Engineer in Nepal. The site uses React, TypeScript, Vite, Tailwind CSS 4, and GSAP. [Live portfolio](https://sanskarbhusal.com.np)
 
+## Portfolio features
+
+- The hero’s hiring link opens the Contact section. The contact form prepares a draft in the visitor’s email app for them to send.
+- Scroll reveals and animated demo feedback respect both the system and in-site reduced-motion settings. Text links use stronger underlines on hover and keyboard focus.
+- The QA case studies include keyboard-focus and simulated TCP request demos. Playwright checks six viewport widths, and axe-core checks four interface states.
+
 ## Develop
 
 Use the Node.js and pnpm versions pinned in [.mise.toml](.mise.toml).
@@ -29,8 +35,9 @@ Install Chromium once per environment. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`
 | Path | Role |
 | --- | --- |
 | [src/App.tsx](src/App.tsx) and [src/components/](src/components/) | Page sections, project panels, theme, motion, and audit controls |
+| [src/components/ContactForm.tsx](src/components/ContactForm.tsx) | Contact form validation and email draft |
 | [src/data/projects.ts](src/data/projects.ts) | Profile, experience, education, projects, and skills |
-| [src/index.css](src/index.css) | Tailwind entry point, bundled fonts, and theme tokens |
+| [src/index.css](src/index.css) | Tailwind entry point, bundled fonts, theme colors, and interaction styles |
 | [tests/portfolio.spec.ts](tests/portfolio.spec.ts) | Responsive layout, interaction, and accessibility checks |
 | [public/version-0.1/](public/version-0.1/) | Original static Tailwind 3 site and its assets, served at `/version-0.1/index.html` |
 | [.figma/make/](.figma/make/) and [vite.config.ts](vite.config.ts) | Site metadata, developer preview, and static publishing setup |

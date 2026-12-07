@@ -139,6 +139,23 @@
   padding-block: clamp(2.5rem, 5vw, 4rem);
 }
 
+.text-link {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 65%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.24em;
+}
+
+.text-link.nav-link {
+  text-decoration-color: transparent;
+}
+
+.text-link:is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 2px;
+}
+
 .portfolio-action,
 .qa-demo-option {
   display: inline-flex;
@@ -243,6 +260,24 @@
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.035em;
+}
+
+.section-heading[data-scroll-reveal] {
+  --heading-rule-progress: 1;
+  position: relative;
+}
+
+.section-heading[data-scroll-reveal]::after {
+  position: absolute;
+  inset-block-end: -0.45rem;
+  inset-inline-start: 0;
+  width: 3rem;
+  height: 3px;
+  border-radius: 999px;
+  background-color: var(--qa-pass);
+  transform: scaleX(var(--heading-rule-progress));
+  transform-origin: left;
+  content: '';
 }
 
 .hero-role-rule {
@@ -374,8 +409,7 @@
   color: var(--muted);
 }
 
-.qa-demo-result[data-passed='true'],
-.qa-request[data-request='success'] .qa-request-status {
+.qa-demo-result[data-passed='true'] {
   color: var(--qa-pass);
 }
 
@@ -420,12 +454,21 @@
   margin-bottom: 0.2rem;
 }
 
-.qa-request[data-request='error'] .qa-request-status {
-  color: var(--qa-error);
+.qa-request {
+  --request-color: var(--accent);
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-.qa-request {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+.qa-request[data-request='success'] {
+  --request-color: var(--qa-pass);
+}
+
+.qa-request[data-request='error'] {
+  --request-color: var(--qa-error);
+}
+
+.qa-request:is([data-request='success'], [data-request='error']) .qa-request-status {
+  color: var(--request-color);
 }
 
 .qa-request-replay {
@@ -451,6 +494,7 @@
 }
 
 .qa-request-line {
+  position: relative;
   height: 2px;
   background-color: var(--hairline);
 }
@@ -461,7 +505,7 @@
   height: 100%;
   transform: scaleX(0);
   transform-origin: left;
-  background-color: var(--accent);
+  background-color: var(--request-color);
   content: '';
 }
 
@@ -567,7 +611,7 @@
 }
 
 [data-motion='on'] .project-illustration > span {
-  transition: transform 180ms ease-out;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .contact-field {
@@ -618,15 +662,41 @@ html:has(.project-dialog[open]) {
 }
 
 [data-motion='on'] .project-card-header:has(.project-card-toggle:is(:hover, :focus-visible)) .project-illustration > span {
-  transform: translateY(-3px);
+  transform: translateY(-6px) rotate(-3deg);
 }
 
-[data-motion='on'] .qa-demo-trigger[data-restored='true']:focus {
-  animation: qa-focus-in 380ms ease-out;
+[data-motion='on'] :is(.qa-demo-trigger[data-restored='true']:focus, .qa-replay-focus[data-restored='true']) {
+  animation: qa-focus-in 480ms ease-out;
 }
 
 [data-motion='on'] .qa-request-line::before {
-  transition: transform 320ms ease;
+  transition: transform 350ms ease-out, background-color 200ms ease-out;
+}
+
+[data-motion='on'] .qa-request[data-request='sent'] .qa-request-line::after {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background-color: var(--request-color);
+  transform: translateY(-50%);
+  animation: qa-request-send 400ms ease-out both;
+  content: '';
+}
+
+[data-motion='on'] .qa-request:is([data-request='success'], [data-request='error']) .qa-request-status > svg {
+  animation: qa-response-in 350ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes qa-request-send {
+  to { inset-inline-start: calc(100% - 0.45rem); }
+}
+
+@keyframes qa-response-in {
+  from { transform: scale(0.5); }
+  to { transform: scale(1); }
 }
 
 [data-motion='on'] .qa-demo-result[data-passed='true'] {
@@ -639,8 +709,8 @@ html:has(.project-dialog[open]) {
 }
 
 @keyframes qa-focus-in {
-  from { box-shadow: 0 0 0 2px color-mix(in srgb, var(--qa-pass) 55%, transparent); }
-  to { box-shadow: 0 0 0 8px transparent; }
+  from { box-shadow: 0 0 0 2px color-mix(in srgb, var(--qa-pass) 62%, transparent); }
+  to { box-shadow: 0 0 0 11px transparent; }
 }
 
 /* [Audit UI] structural landmark outlines */
@@ -677,8 +747,20 @@ html:has(.project-dialog[open]) {
     scroll-behavior: smooth;
   }
 
-  [data-motion='on'] :is(.portfolio-action, .qa-demo-option, .nav-control, .project-card-header) {
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  [data-motion='on'] :is(.portfolio-action, .qa-demo-option, .nav-control) {
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease-out;
+  }
+
+  [data-motion='on'] .project-card-header {
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+
+  [data-motion='on'] .text-link {
+    transition: color 160ms ease, text-decoration-color 160ms ease;
+  }
+
+  [data-motion='on'] :is(.portfolio-action, .qa-demo-option, .nav-control):active {
+    transform: translateY(2px) scale(0.97);
   }
 
   [data-motion='on'] .qa-demo-chevron {
@@ -690,7 +772,7 @@ html:has(.project-dialog[open]) {
   }
 
   [data-motion='on'] .arrow-link:is(:hover, :focus-visible) .arrow-icon {
-    transform: translate(2px, -2px);
+    transform: translate(4px, -4px);
   }
 }
 

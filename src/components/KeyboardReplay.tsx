@@ -73,7 +73,7 @@ export default function KeyboardReplay({ playing, gsapEngine }: KeyboardReplayPr
         <div ref={panel} className="qa-replay-row text-[var(--muted)]">
           Link inside the project <ArrowUpRight size={15} />
         </div>
-        <div ref={outline} className="qa-replay-focus" />
+        <div ref={outline} data-restored={phase === 'restored'} className="qa-replay-focus" />
       </div>
       <p role="status" className="mt-4 min-h-10 text-sm leading-relaxed text-[var(--muted)]">
         {phases[phase]}

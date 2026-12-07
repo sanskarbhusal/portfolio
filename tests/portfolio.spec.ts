@@ -268,7 +268,7 @@ test('uses SVG arrows and avoids emoji glyphs in the current portfolio', async (
   const heroLinks = page.locator('section[aria-labelledby="hero-heading"]').getByRole('link')
   const workLink = page.getByRole('link', { name: 'View QA case studies' })
   const backToTop = page.getByRole('button', { name: 'Back to top' })
-  await expect(heroLinks).toHaveText(['View QA case studies', 'Get in touch'])
+  await expect(heroLinks).toHaveText(['Contact me about a QA role', 'View QA case studies'])
   await expect(workLink.locator('svg')).toHaveCount(1)
   await expect(backToTop.locator('svg')).toHaveCount(1)
   await expect(page.locator('body')).not.toContainText(emojiOrArrow)
@@ -328,17 +328,22 @@ test('reveals headings on scroll and clears motion when reduced motion is reques
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const root = page.locator('html')
   const projects = page.getByRole('heading', { name: 'Personal Projects' })
+  const cards = page.getByRole('region', { name: 'Personal Projects' }).getByRole('article')
   const about = page.getByRole('heading', { name: 'Background and Skills' })
   await expect(root).toHaveCSS('scroll-behavior', 'smooth')
   await expect(projects).not.toHaveCSS('transform', 'none')
+  await expect(cards.first()).not.toHaveCSS('transform', 'none')
 
   await page.locator('#work').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }))
   await expect(projects).toBeInViewport()
   await expect(projects).toHaveCSS('transform', 'none')
+  await expect(cards.first()).toHaveCSS('transform', 'none')
+  await expect(projects).toHaveCSS('--heading-rule-progress', '1')
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(root).toHaveCSS('scroll-behavior', 'auto')
   await expect(about).toHaveCSS('transform', 'none')
+  await expect(cards.last()).toHaveCSS('transform', 'none')
 })
 
 test('preserves the published portfolio archive and its local assets', async ({ page }) => {
@@ -414,7 +419,7 @@ test('navigates to Contact, copies the email address, and respects reduced motio
 
 test('reaches the contact form from the hero and requires a message before opening a draft', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.getByRole('link', { name: 'Get in touch' }).click()
+  await page.getByRole('link', { name: 'Contact me about a QA role' }).click()
   await expect(page).toHaveURL(/#contact$/)
 
   const form = page.getByRole('form', { name: 'Contact form' })

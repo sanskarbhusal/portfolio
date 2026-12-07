@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, Mail } from 'lucide-react'
 import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
 import ContactForm from './components/ContactForm'
@@ -210,18 +210,39 @@ export default function App() {
     const root = rootRef.current
     if (!root || !motionEnabled || !motion) return
 
-    const { gsap } = motion
-    const ctx = gsap.context(() => {
+    const { gsap, ScrollTrigger } = motion
+    const ctx = gsap.context((context) => {
       const select = gsap.utils.selector(root)
 
       select('[data-scroll-reveal]').forEach((element) => {
-        gsap.from(element, {
-          y: 24,
-          duration: 0.55,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          scrollTrigger: { trigger: element, start: 'top 94%', once: true },
+        const heading = element.matches('.section-heading')
+        const reveal = gsap.timeline({
+          defaults: { ease: 'power3.out' },
+          scrollTrigger: { trigger: element, start: 'top 90%', once: true },
         })
+        reveal.from(element, { y: 36, duration: 0.62, clearProps: 'transform' }, 0)
+        if (heading) {
+          reveal.from(element, { '--heading-rule-progress': 0, duration: 0.55, clearProps: '--heading-rule-progress' }, 0.12)
+        }
+      })
+
+      const projectCards = select('.project-card-header')
+      gsap.set(projectCards, { y: 38, scale: 0.97 })
+      const revealProjectCards = context.add('revealProjectCards', (cards: Element[]) => {
+        gsap.to(cards, {
+          y: 0,
+          scale: 1,
+          duration: 0.62,
+          ease: 'power3.out',
+          stagger: 0.09,
+          clearProps: 'transform',
+        })
+      })
+      ScrollTrigger.batch(projectCards, {
+        start: 'top 90%',
+        interval: 0.06,
+        once: true,
+        onEnter: (cards) => revealProjectCards(cards),
       })
 
       select('[data-hairline]').forEach((line) => {
@@ -302,11 +323,11 @@ export default function App() {
             className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-sm font-medium text-[var(--muted)] sm:gap-x-6"
           >
             {auditMode && <span className="landmark-label" aria-hidden="true">&lt;nav&gt;</span>}
-            <a href="#experience" className="hover:text-[var(--ink)]">Experience</a>
-            <a href="#qa" className="hover:text-[var(--ink)]">Case Studies</a>
-            <a href="#work" className="hover:text-[var(--ink)]">Projects</a>
-            <a href="#about" className="hover:text-[var(--ink)]">About</a>
-            <a href="#contact" className="font-semibold text-[var(--ink)] hover:underline">Contact</a>
+            <a href="#experience" className="text-link nav-link">Experience</a>
+            <a href="#qa" className="text-link nav-link">Case Studies</a>
+            <a href="#work" className="text-link nav-link">Projects</a>
+            <a href="#about" className="text-link nav-link">About</a>
+            <a href="#contact" className="text-link nav-link font-semibold text-[var(--ink)]">Contact</a>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               <button
                 type="button"
@@ -360,15 +381,13 @@ export default function App() {
               </p>
 
               <div data-hero-reveal className="mt-6 flex flex-wrap items-center gap-4">
-                <a
-                  href="#qa"
-                  className="portfolio-action"
-                >
+                <a href="#contact" className="portfolio-action">
+                  <Mail size={16} aria-hidden="true" />
+                  Contact me about a QA role
+                </a>
+                <a href="#qa" className="text-link inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold">
                   View QA case studies
                   <ArrowDown size={16} aria-hidden="true" />
-                </a>
-                <a href="#contact" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-                  Get in touch
                 </a>
               </div>
             </div>
@@ -520,7 +539,7 @@ export default function App() {
                 </p>
                 <a
                   href={`mailto:${SITE_PROFILE.email}`}
-                  className="mt-5 block font-semibold text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4 [overflow-wrap:anywhere]"
+                  className="text-link mt-5 block w-fit max-w-full font-semibold text-[var(--ink)] [overflow-wrap:anywhere]"
                 >
                   {SITE_PROFILE.email}
                 </a>
@@ -534,11 +553,11 @@ export default function App() {
                     <Copy size={14} aria-hidden="true" />
                     Copy email
                   </button>
-                  <a href={SITE_PROFILE.linkedin} target="_blank" rel="noreferrer" className="arrow-link inline-flex min-h-9 items-center gap-1 hover:underline">
+                  <a href={SITE_PROFILE.linkedin} target="_blank" rel="noreferrer" className="text-link arrow-link inline-flex min-h-9 items-center gap-1">
                     LinkedIn
                     <ArrowUpRight className="arrow-icon" size={13} aria-hidden="true" />
                   </a>
-                  <a href={SITE_PROFILE.github} target="_blank" rel="noreferrer" className="arrow-link inline-flex min-h-9 items-center gap-1 hover:underline">
+                  <a href={SITE_PROFILE.github} target="_blank" rel="noreferrer" className="text-link arrow-link inline-flex min-h-9 items-center gap-1">
                     GitHub
                     <ArrowUpRight className="arrow-icon" size={13} aria-hidden="true" />
                   </a>
@@ -586,7 +605,7 @@ export default function App() {
             <a
               href={`${import.meta.env.BASE_URL}version-0.1/index.html`}
               aria-label="View version 0.1 of this portfolio"
-              className="transition-colors hover:text-[var(--accent-text)]"
+              className="text-link"
             >
               Version 0.1
             </a>

@@ -116,7 +116,7 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
               <div id="qa-test-notes" inert={!notesOpen} data-open={notesOpen} className="portfolio-disclosure grid">
                 <div className="min-h-0 overflow-hidden">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-2 py-3 text-sm">
-                    <a href="#work" className="inline-flex items-center gap-1 text-[var(--accent-text)] underline underline-offset-4">
+                    <a href="#work" className="text-link inline-flex items-center gap-1 text-[var(--accent-text)]">
                       Open the project cards
                       <ArrowUpRight size={13} aria-hidden="true" />
                     </a>

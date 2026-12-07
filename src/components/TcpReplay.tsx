@@ -4,18 +4,20 @@ import { Check, Circle, Play, X } from 'lucide-react'
 const responses = ['Success', 'Success', 'Server error'] as const
 
 export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean }) {
-  const [received, setReceived] = useState(-1)
+  const [{ run, received }, setReplay] = useState({ run: 0, received: -1 })
   const finished = received === responses.length
 
   useEffect(() => {
     if (received < 0 || finished) return
 
     const timer = window.setTimeout(
-      () => setReceived(motionEnabled ? received + 1 : responses.length),
+      () => setReplay((current) => current.run === run
+        ? { run, received: motionEnabled ? received + 1 : responses.length }
+        : current),
       motionEnabled ? 430 : 0,
     )
     return () => window.clearTimeout(timer)
-  }, [received, finished, motionEnabled])
+  }, [run, received, finished, motionEnabled])
 
   return (
     <div className="qa-request-replay min-w-0">
@@ -23,7 +25,10 @@ export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean })
         <h4 className="text-base font-bold">Simulated request replay</h4>
         <button
           type="button"
-          onClick={() => setReceived(motionEnabled ? 0 : responses.length)}
+          onClick={() => setReplay((current) => ({
+            run: current.run + 1,
+            received: motionEnabled ? 0 : responses.length,
+          }))}
           className="portfolio-action"
         >
           <Play size={16} aria-hidden="true" />
@@ -31,7 +36,7 @@ export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean })
         </button>
       </div>
 
-      <ol aria-label="Simulated requests" className="space-y-2 font-mono text-xs">
+      <ol key={run} aria-label="Simulated requests" className="space-y-2 font-mono text-xs">
         {responses.map((response, index) => {
           const settled = received > index
           const failed = settled && response === 'Server error'

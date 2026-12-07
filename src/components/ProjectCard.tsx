@@ -12,7 +12,7 @@ export default function ProjectCard({ project, onOpen }: ProjectCardProps) {
   const summaryId = useId()
 
   return (
-    <article data-scroll-reveal className="project-card-header relative min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)]">
+    <article className="project-card-header relative min-w-0 rounded-lg border border-[var(--hairline)] bg-[var(--surface)]">
       <ProjectIllustration project={project.id} />
       <div className="flex items-start justify-between gap-2 px-2.5 py-2.5 sm:px-3.5 sm:py-3">
         <div className="min-w-0">
