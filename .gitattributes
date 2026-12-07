@@ -1,4 +1,5 @@
 # These site assets are packaged directly from source.
 favicon.png -filter -diff -merge -text
 hero-portrait*.webp -filter -diff -merge -text
+portfolio-open-graph.jpg -filter -diff -merge -text
 version-0.1/assets/** -filter -diff -merge -text
