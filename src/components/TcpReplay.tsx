@@ -24,9 +24,9 @@ export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean })
         <button
           type="button"
           onClick={() => setReceived(motionEnabled ? 0 : responses.length)}
-          className="qa-demo-option inline-flex items-center gap-1.5"
+          className="portfolio-action"
         >
-          <Play size={13} aria-hidden="true" />
+          <Play size={16} aria-hidden="true" />
           {received < 0 ? 'Run sample' : 'Replay sample'}
         </button>
       </div>

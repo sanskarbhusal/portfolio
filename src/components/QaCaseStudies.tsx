@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Focus, Play } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Focus, Keyboard, Play } from 'lucide-react'
 import type { gsap } from 'gsap'
 import KeyboardReplay from './KeyboardReplay'
 import TcpReplay from './TcpReplay'
@@ -47,9 +47,9 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
 
   return (
     <section id="qa" aria-labelledby="qa-heading" className="portfolio-section border-y border-[var(--hairline)]">
-      <h2 id="qa-heading" className="section-heading mb-6 sm:mb-8">QA Case Studies</h2>
+      <h2 id="qa-heading" data-scroll-reveal className="section-heading mb-6 sm:mb-8">QA Case Studies</h2>
 
-      <article className="grid rounded-xl border border-[var(--hairline)] bg-[var(--surface)] lg:grid-cols-2">
+      <article data-scroll-reveal className="grid rounded-xl border border-[var(--hairline)] bg-[var(--surface)] lg:grid-cols-2">
         <div className="min-w-0 p-5 sm:p-7">
           <h3 className="text-2xl font-bold leading-tight tracking-[-0.025em] sm:text-3xl">Restoring keyboard focus</h3>
           <dl className="qa-findings">
@@ -80,11 +80,12 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
         <div className="qa-demo min-w-0 rounded-b-xl border-t border-[var(--hairline)] p-5 sm:p-7 lg:rounded-l-none lg:rounded-tr-xl lg:border-t-0 lg:border-l">
           <h4 className="mb-3 text-base font-bold">Keyboard focus demo</h4>
           <div role="group" aria-label="Keyboard demo options" className="mb-4 flex flex-wrap gap-2">
-            <button type="button" aria-pressed={showReplay} onClick={startReplay} className="qa-demo-option inline-flex items-center gap-1.5">
-              <Play size={13} aria-hidden="true" />
+            <button type="button" aria-pressed={showReplay} onClick={startReplay} className="qa-demo-option">
+              <Play size={16} aria-hidden="true" />
               Watch before and after
             </button>
             <button type="button" aria-pressed={!showReplay} onClick={() => setShowReplay(false)} className="qa-demo-option">
+              <Keyboard size={16} aria-hidden="true" />
               Try with your keyboard
             </button>
           </div>
@@ -110,7 +111,7 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
                 className="qa-demo-trigger flex w-full items-center justify-between gap-3 rounded-md border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-sm font-medium"
               >
                 Test notes
-                <ChevronDown size={16} aria-hidden="true" className={notesOpen ? 'rotate-180' : undefined} />
+                <ChevronDown size={16} aria-hidden="true" className={notesOpen ? 'qa-demo-chevron rotate-180' : 'qa-demo-chevron'} />
               </button>
               <div id="qa-test-notes" inert={!notesOpen} data-open={notesOpen} className="portfolio-disclosure grid">
                 <div className="min-h-0 overflow-hidden">
@@ -134,7 +135,7 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
         </div>
       </article>
 
-      <article className="mt-5 grid rounded-xl border border-[var(--hairline)] bg-[var(--surface)] lg:grid-cols-2">
+      <article data-scroll-reveal className="mt-5 grid rounded-xl border border-[var(--hairline)] bg-[var(--surface)] lg:grid-cols-2">
         <div className="min-w-0 p-5 sm:p-7">
           <h3 className="text-2xl font-bold leading-tight tracking-[-0.025em] sm:text-3xl">Testing concurrent server requests</h3>
           <dl className="qa-findings">
@@ -157,13 +158,19 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
         </div>
       </article>
 
-      <details className="mt-5 text-sm text-[var(--muted)]">
-        <summary className="w-fit cursor-pointer font-medium text-[var(--ink)]">Accessibility and responsive layout checks</summary>
-        <p className="mt-2 max-w-prose leading-relaxed">
-          Playwright checks six viewport widths for horizontal scrolling. axe-core checks the light and dark
-          themes, the open project dialog, and Audit UI for selected accessibility rules.
-        </p>
-      </details>
+      <div data-scroll-reveal className="mt-6 border-t border-[var(--hairline)] pt-5">
+        <h3 className="text-base font-bold">Automated checks on this portfolio</h3>
+        <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-semibold">6 viewport widths</dt>
+            <dd className="mt-1 leading-relaxed text-[var(--muted)]">Playwright checks for horizontal overflow from 320 to 1920 px.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">4 accessibility test states</dt>
+            <dd className="mt-1 leading-relaxed text-[var(--muted)]">axe-core checks combinations of light and dark themes, Audit UI, the project dialog, and the keyboard demo.</dd>
+          </div>
+        </dl>
+      </div>
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus } from 'lucide-react'
 import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
+import ContactForm from './components/ContactForm'
 import HeroPortrait from './components/HeroPortrait'
 import ProjectCard from './components/ProjectCard'
 import ProjectDialog from './components/ProjectDialog'
@@ -205,63 +206,49 @@ export default function App() {
     return () => context.revert()
   }, [motionEnabled, motion])
 
-  // Draw the dividers and experience timeline as they scroll into view.
   useEffect(() => {
     const root = rootRef.current
     if (!root || !motionEnabled || !motion) return
 
     const { gsap } = motion
     const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia()
+      const select = gsap.utils.selector(root)
 
-      mm.add(
-        {
-          reduced: '(prefers-reduced-motion: reduce)',
-          animate: '(prefers-reduced-motion: no-preference)',
-        },
-        (context) => {
-          const shouldAnimate = motionEnabled && !context.conditions?.reduced
-          const experienceProgress = root.querySelector<HTMLElement>('[data-experience-progress]')
-          const hairlines = gsap.utils.toArray<HTMLElement>('[data-hairline]')
+      select('[data-scroll-reveal]').forEach((element) => {
+        gsap.from(element, {
+          y: 24,
+          duration: 0.55,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: { trigger: element, start: 'top 94%', once: true },
+        })
+      })
 
-          if (!shouldAnimate) {
-            gsap.set(hairlines, { scaleX: 1, clearProps: 'transform' })
-            return
-          }
+      select('[data-hairline]').forEach((line) => {
+        gsap.from(line, {
+          scaleX: 0,
+          transformOrigin: 'left center',
+          duration: 0.8,
+          ease: 'power3.out',
+          clearProps: 'transform,transformOrigin',
+          scrollTrigger: { trigger: line, start: 'top 88%', once: true },
+        })
+      })
 
-          hairlines.forEach((line) => {
-            gsap.fromTo(
-              line,
-              { scaleX: 0, transformOrigin: 'left center' },
-              {
-                scaleX: 1,
-                duration: 0.8,
-                ease: 'power3.out',
-                clearProps: 'transform',
-                scrollTrigger: {
-                  trigger: line,
-                  start: 'top 88%',
-                  once: true,
-                },
-              },
-            )
-          })
-
-          if (experienceProgress) {
-            gsap.fromTo(experienceProgress, { scaleY: 0 }, {
-              scaleY: 1,
-              ease: 'none',
-              transformOrigin: 'top',
-              scrollTrigger: {
-                trigger: experienceProgress.parentElement ?? undefined,
-                start: 'top 82%',
-                end: 'bottom 55%',
-                scrub: 0.35,
-              },
-            })
-          }
-        },
-      )
+      const experienceProgress = root.querySelector<HTMLElement>('[data-experience-progress]')
+      if (experienceProgress) {
+        gsap.from(experienceProgress, {
+          scaleY: 0,
+          ease: 'none',
+          transformOrigin: 'top',
+          scrollTrigger: {
+            trigger: experienceProgress.parentElement ?? undefined,
+            start: 'top 82%',
+            end: 'bottom 55%',
+            scrub: 0.35,
+          },
+        })
+      }
     }, root)
 
     return () => ctx.revert()
@@ -274,18 +261,6 @@ export default function App() {
     copyTimerRef.current = window.setTimeout(() => {
       setEmailCopyStatus('idle')
     }, 2200)
-  }
-
-  const handleBackToTop = () => {
-    if (motionEnabled && motion && !window.matchMedia(REDUCED_MOTION_QUERY).matches) {
-      motion.gsap.to(window, {
-        scrollTo: { y: 0 },
-        duration: 0.75,
-        ease: 'power3.out',
-      })
-    } else {
-      window.scrollTo({ top: 0, behavior: 'auto' })
-    }
   }
 
   return (
@@ -384,13 +359,16 @@ export default function App() {
                 My QA experience includes smoke testing, checking user flows, and test automation.
               </p>
 
-              <div data-hero-reveal className="mt-6">
+              <div data-hero-reveal className="mt-6 flex flex-wrap items-center gap-4">
                 <a
                   href="#qa"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md bg-[var(--action-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--action-text)] transition-colors hover:bg-[var(--action-hover)]"
+                  className="portfolio-action"
                 >
                   View QA case studies
                   <ArrowDown size={16} aria-hidden="true" />
+                </a>
+                <a href="#contact" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                  Get in touch
                 </a>
               </div>
             </div>
@@ -403,7 +381,7 @@ export default function App() {
             aria-labelledby="experience-heading"
             className="portfolio-section border-t border-[var(--hairline)]"
           >
-            <h2 id="experience-heading" className="section-heading mb-6 sm:mb-8">QA Experience</h2>
+            <h2 id="experience-heading" data-scroll-reveal className="section-heading mb-6 sm:mb-8">QA Experience</h2>
 
             <div className="experience-timeline relative grid gap-5 sm:gap-6">
               <span aria-hidden="true" className="experience-line" />
@@ -411,6 +389,7 @@ export default function App() {
               {EXPERIENCE.map((item, index) => (
                 <article
                   key={item.id}
+                  data-scroll-reveal
                   className="relative grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-x-3.5 sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-5"
                 >
                   <span className="mt-2 block size-12 rounded-lg border border-[var(--hairline)] bg-white p-1.5 sm:size-14">
@@ -465,7 +444,7 @@ export default function App() {
             aria-labelledby="work-heading"
             className="portfolio-section"
           >
-            <h2 id="work-heading" className="section-heading mb-6">Personal Projects</h2>
+            <h2 id="work-heading" data-scroll-reveal className="section-heading mb-6">Personal Projects</h2>
 
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3">
               {PROJECTS.map((project) => (
@@ -490,7 +469,7 @@ export default function App() {
             aria-labelledby="about-heading"
             className="portfolio-section"
           >
-            <h2 id="about-heading" className="section-heading mb-6 sm:mb-8">Background and Skills</h2>
+            <h2 id="about-heading" data-scroll-reveal className="section-heading mb-6 sm:mb-8">Background and Skills</h2>
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
               <div className="space-y-6 text-sm leading-relaxed text-[var(--muted)] md:col-span-6 sm:text-[15px]">
@@ -533,17 +512,15 @@ export default function App() {
           </section>
 
           <section id="contact" aria-labelledby="contact-heading" className="portfolio-section border-t border-[var(--hairline)]">
-            <div className="grid gap-5 rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-8 md:grid-cols-2 md:items-start md:gap-8">
+            <div data-scroll-reveal className="grid gap-6 rounded-xl border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-8 md:grid-cols-2 md:items-start md:gap-8">
               <div>
                 <h2 id="contact-heading" className="section-heading">Contact</h2>
                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--muted)] sm:text-base">
-                  For QA opportunities or questions about my work, email me or reach out on LinkedIn.
+                  Get in touch about QA opportunities or questions about my work.
                 </p>
-              </div>
-              <div className="min-w-0 space-y-2 md:justify-self-end">
                 <a
                   href={`mailto:${SITE_PROFILE.email}`}
-                  className="block font-semibold text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4 [overflow-wrap:anywhere]"
+                  className="mt-5 block font-semibold text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4 [overflow-wrap:anywhere]"
                 >
                   {SITE_PROFILE.email}
                 </a>
@@ -571,6 +548,7 @@ export default function App() {
                   {emailCopyStatus === 'failed' && 'Could not copy the email address. You can select and copy it above.'}
                 </p>
               </div>
+              <ContactForm email={SITE_PROFILE.email} />
             </div>
           </section>
         </main>
@@ -615,7 +593,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={handleBackToTop}
+              onClick={() => window.scrollTo({ top: 0 })}
               className="inline-flex items-center gap-1 transition-colors hover:text-[var(--accent-text)]"
             >
               <span>Back to top</span>

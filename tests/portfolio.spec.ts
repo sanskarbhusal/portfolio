@@ -268,7 +268,7 @@ test('uses SVG arrows and avoids emoji glyphs in the current portfolio', async (
   const heroLinks = page.locator('section[aria-labelledby="hero-heading"]').getByRole('link')
   const workLink = page.getByRole('link', { name: 'View QA case studies' })
   const backToTop = page.getByRole('button', { name: 'Back to top' })
-  await expect(heroLinks).toHaveCount(1)
+  await expect(heroLinks).toHaveText(['View QA case studies', 'Get in touch'])
   await expect(workLink.locator('svg')).toHaveCount(1)
   await expect(backToTop.locator('svg')).toHaveCount(1)
   await expect(page.locator('body')).not.toContainText(emojiOrArrow)
@@ -322,6 +322,23 @@ test('shows both focus outcomes and the sample request results with reduced moti
   await expect(replay.getByText('Success', { exact: true })).toHaveCount(2)
   await expect(replay.getByText('Server error', { exact: true })).toBeVisible()
   await expect(replay.getByRole('status')).toHaveText('2 successful responses. Stopped at the first error.')
+})
+
+test('reveals headings on scroll and clears motion when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const root = page.locator('html')
+  const projects = page.getByRole('heading', { name: 'Personal Projects' })
+  const about = page.getByRole('heading', { name: 'Background and Skills' })
+  await expect(root).toHaveCSS('scroll-behavior', 'smooth')
+  await expect(projects).not.toHaveCSS('transform', 'none')
+
+  await page.locator('#work').evaluate((section) => section.scrollIntoView({ behavior: 'instant' }))
+  await expect(projects).toBeInViewport()
+  await expect(projects).toHaveCSS('transform', 'none')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(root).toHaveCSS('scroll-behavior', 'auto')
+  await expect(about).toHaveCSS('transform', 'none')
 })
 
 test('preserves the published portfolio archive and its local assets', async ({ page }) => {
@@ -393,6 +410,29 @@ test('navigates to Contact, copies the email address, and respects reduced motio
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('button', { name: 'Accessibility settings' }).click()
   await expect(page.getByRole('button', { name: 'Reduce motion' })).toBeDisabled()
+})
+
+test('reaches the contact form from the hero and requires a message before opening a draft', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: 'Get in touch' }).click()
+  await expect(page).toHaveURL(/#contact$/)
+
+  const form = page.getByRole('form', { name: 'Contact form' })
+  const name = form.getByRole('textbox', { name: 'Name (optional)' })
+  const message = form.getByRole('textbox', { name: 'Message' })
+  const draft = form.getByRole('button', { name: 'Open email draft' })
+  await expect(form).toBeInViewport()
+  await expect(name).toBeVisible()
+  await expect(draft).toHaveAccessibleDescription('Your email app opens the draft for you to send.')
+
+  await draft.click()
+  await expect(message).toBeFocused()
+  await message.fill('   ')
+  await draft.click()
+  await expect(message).toBeFocused()
+  expect(await message.evaluate((field: HTMLTextAreaElement) => field.validity.customError)).toBe(true)
+  await message.fill('Hello, I have a question about your QA work.')
+  expect(await message.evaluate((field: HTMLTextAreaElement) => field.validity.valid)).toBe(true)
 })
 
 async function auditA11y(page: Page, contextLabel: string) {

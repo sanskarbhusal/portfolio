@@ -40,7 +40,7 @@
   --surface-hover: #dedbd5;
   --hairline: #ccc9c3;
   --ink: #252530;
-  --muted: #545253;
+  --muted: #494748;
   --accent: #55545e;
   --accent-text: #383641;
   --accent-tint: rgba(85, 84, 94, 0.16);
@@ -137,6 +137,32 @@
 
 .portfolio-section {
   padding-block: clamp(2.5rem, 5vw, 4rem);
+}
+
+.portfolio-action,
+.qa-demo-option {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.portfolio-action,
+.qa-demo-option[aria-pressed='true'] {
+  border-color: transparent;
+  background-color: var(--action-bg);
+  color: var(--action-text);
+}
+
+:is(.portfolio-action, .qa-demo-option[aria-pressed='true']):is(:hover, :focus-visible) {
+  background-color: var(--action-hover);
 }
 
 .nav-control {
@@ -321,19 +347,12 @@
 }
 
 .qa-demo-option {
-  padding: 0.4rem 0.65rem;
-  border: 1px solid var(--hairline);
-  border-radius: 0.35rem;
   background-color: var(--bg);
   color: var(--ink);
-  font-size: 0.8125rem;
-  line-height: 1.2;
 }
 
-.qa-demo-option[aria-pressed='true'] {
-  border-color: transparent;
-  background-color: var(--action-bg);
-  color: var(--action-text);
+.qa-demo-option[aria-pressed='false']:is(:hover, :focus-visible) {
+  background-color: var(--surface-hover);
 }
 
 .qa-demo-trigger[data-restored='true']:focus {
@@ -526,6 +545,11 @@
   overflow-wrap: anywhere;
 }
 
+.project-card-header:is(:hover, :focus-within) {
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+}
+
 .project-card-toggle::after {
   position: absolute;
   inset: 0;
@@ -544,6 +568,19 @@
 
 [data-motion='on'] .project-illustration > span {
   transition: transform 180ms ease-out;
+}
+
+.contact-field {
+  width: 100%;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.4rem;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
 }
 
 html:has(.project-dialog[open]) {
@@ -636,6 +673,18 @@ html:has(.project-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  html:has([data-motion='on']):not(:has(#main-content:target)) {
+    scroll-behavior: smooth;
+  }
+
+  [data-motion='on'] :is(.portfolio-action, .qa-demo-option, .nav-control, .project-card-header) {
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+
+  [data-motion='on'] .qa-demo-chevron {
+    transition: rotate 220ms ease;
+  }
+
   [data-motion='on'] .arrow-link .arrow-icon {
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }
