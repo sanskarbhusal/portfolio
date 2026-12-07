@@ -60,13 +60,13 @@ test('loads bundled fonts and fits desktop, tablet, and mobile without horizonta
   }
 })
 
-test('shows a text-only site name and loads the favicon and hero portrait', async ({ page }) => {
+test('shows the shell mark beside the accessible site name and loads the favicon and hero portrait', async ({ page }) => {
   const favicon = page.locator('head link[rel="icon"]')
   const name = page.getByRole('banner').getByRole('link', { name: 'Sanskar Bhusal', exact: true })
   const portrait = page.getByRole('img', { name: 'Portrait of Sanskar Bhusal' })
 
   await expect(name).toHaveText('Sanskar Bhusal')
-  await expect(name.locator('img, svg')).toHaveCount(0)
+  await expect(name.locator('[aria-hidden="true"] svg')).toBeVisible()
   await expect(favicon).toHaveCount(1)
   const iconWidth = await favicon.evaluate(async (link: HTMLLinkElement) => {
     const icon = new Image()
@@ -285,8 +285,8 @@ test('demonstrates keyboard focus returning to a disclosure in the QA case studi
 
   await keyboard.getByRole('button', { name: 'Track focus with Audit UI' }).click()
   await keyboard.getByRole('button', { name: 'Watch before and after' }).click()
-  await expect(keyboard.getByRole('status')).toHaveText('Escape closes the panel. Focus is lost.')
-  await expect(keyboard.getByRole('status')).toHaveText('Escape closes the panel. Focus returns to the project button.')
+  await expect(keyboard.getByRole('status')).toHaveText('FAIL Escape closes the panel. Focus is lost.')
+  await expect(keyboard.getByRole('status')).toHaveText('PASS Escape closes the panel. Focus returns to the project button.')
   await keyboard.getByRole('button', { name: 'Try with your keyboard' }).click()
   await page.keyboard.press('Tab')
   const trigger = keyboard.getByRole('button', { name: 'Test notes' })
@@ -297,7 +297,7 @@ test('demonstrates keyboard focus returning to a disclosure in the QA case studi
   await page.keyboard.press('Escape')
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   await expect(trigger).toBeFocused()
-  await expect(keyboard.getByRole('status')).toHaveText('Passed. Notes closed and focus returned.')
+  await expect(keyboard.getByRole('status')).toHaveText('PASS Notes closed and focus returned to Test notes.')
   await expect(page.getByLabel('UI Audit telemetry').locator('[data-audit-focus]')).toHaveText(
     '<button> Test notes',
   )
@@ -314,14 +314,14 @@ test('shows both focus outcomes and the sample request results with reduced moti
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const keyboard = page.getByRole('article').filter({ hasText: 'Restoring keyboard focus' })
   await keyboard.getByRole('button', { name: 'Watch before and after' }).click()
-  await expect(keyboard.getByRole('status')).toContainText('Focus is lost.')
-  await expect(keyboard.getByRole('status')).toContainText('Focus returns to the project button.')
+  await expect(keyboard.getByRole('status')).toContainText('FAIL Before the fix. Escape closes the panel. Focus is lost.')
+  await expect(keyboard.getByRole('status')).toContainText('PASS After the fix. Escape closes the panel. Focus returns to the project button.')
 
   const replay = page.getByRole('article').filter({ hasText: 'Testing concurrent server requests' })
   await replay.getByRole('button', { name: 'Run sample' }).click()
   await expect(replay.getByText('Success', { exact: true })).toHaveCount(2)
   await expect(replay.getByText('Server error', { exact: true })).toBeVisible()
-  await expect(replay.getByRole('status')).toHaveText('2 successful responses. Stopped at the first error.')
+  await expect(replay.getByRole('status')).toHaveText('STOP 2 successful responses. Stopped at the first error.')
 })
 
 test('reveals headings on scroll and clears motion when reduced motion is requested', async ({ page }) => {

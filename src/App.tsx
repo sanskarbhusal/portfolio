@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, Mail } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, Mail, Terminal } from 'lucide-react'
 import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
 import ContactForm from './components/ContactForm'
@@ -312,8 +312,11 @@ export default function App() {
 
           <a
             href="#top"
-            className="font-display w-fit text-base font-bold tracking-[-0.025em] text-[var(--ink)] transition-colors hover:text-[var(--accent-text)] sm:text-lg"
+            className="font-display inline-flex w-fit items-center gap-2.5 text-base font-bold tracking-[-0.025em] text-[var(--ink)] transition-colors hover:text-[var(--accent-text)] sm:text-lg"
           >
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[var(--hairline)] bg-[var(--surface)] text-[var(--accent-text)]" aria-hidden="true">
+              <Terminal size={18} focusable="false" />
+            </span>
             {SITE_PROFILE.name}
           </a>
 

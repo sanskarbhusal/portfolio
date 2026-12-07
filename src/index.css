@@ -405,12 +405,34 @@
   opacity: 1;
 }
 
-.qa-demo-result {
+.qa-output {
+  margin-top: 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: 0.375rem;
+  background-color: var(--bg);
   color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
-.qa-demo-result[data-passed='true'] {
+.qa-output-line {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  column-gap: 0.6rem;
+}
+
+.qa-output-line + .qa-output-line {
+  margin-top: 0.5rem;
+}
+
+.qa-output-line[data-result='PASS'] strong {
   color: var(--qa-pass);
+}
+
+.qa-output-line:is([data-result='FAIL'], [data-result='STOP']) strong {
+  color: var(--qa-error);
 }
 
 .qa-replay-row {
@@ -435,23 +457,6 @@
   pointer-events: none;
   border: 2px solid var(--qa-pass);
   border-radius: 0.4rem;
-}
-
-.qa-replay-summary {
-  display: grid;
-  gap: 0.65rem;
-  font-size: 0.875rem;
-}
-
-.qa-replay-summary p {
-  padding: 0.6rem 0.75rem;
-  border-left: 2px solid var(--hairline);
-  background-color: var(--bg);
-}
-
-.qa-replay-summary strong {
-  display: block;
-  margin-bottom: 0.2rem;
 }
 
 .qa-request {
@@ -699,7 +704,7 @@ html:has(.project-dialog[open]) {
   to { transform: scale(1); }
 }
 
-[data-motion='on'] .qa-demo-result[data-passed='true'] {
+[data-motion='on'] .qa-output-line[data-result='PASS'] {
   animation: qa-step-in 260ms ease both;
 }
 

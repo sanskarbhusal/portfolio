@@ -1,7 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Focus, Keyboard, Play } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Focus, Keyboard, Play } from 'lucide-react'
 import type { gsap } from 'gsap'
 import KeyboardReplay from './KeyboardReplay'
+import QaOutput, { type QaResult } from './QaOutput'
 import TcpReplay from './TcpReplay'
 
 interface QaCaseStudiesProps {
@@ -39,11 +40,11 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
     closeAndCheckFocus()
   }
 
-  const focusMessage = focusReturned === null
-    ? 'Run the check to see where focus returns.'
+  const focusResult: QaResult = focusReturned === null
+    ? { label: 'READY', message: 'Run the check to see where focus returns.' }
     : focusReturned
-      ? 'Passed. Notes closed and focus returned.'
-      : 'Focus did not return to the project button.'
+      ? { label: 'PASS', message: 'Notes closed and focus returned to Test notes.' }
+      : { label: 'FAIL', message: 'Focus did not return to Test notes.' }
 
   return (
     <section id="qa" aria-labelledby="qa-heading" className="portfolio-section border-y border-[var(--hairline)]">
@@ -126,10 +127,7 @@ export default function QaCaseStudies({ auditMode, motionEnabled, gsapEngine, on
                   </div>
                 </div>
               </div>
-              <p role="status" data-passed={focusReturned === true} className="qa-demo-result mt-3 flex min-h-5 items-center gap-2 text-sm">
-                {focusReturned === true && <Check size={16} aria-hidden="true" />}
-                {focusMessage}
-              </p>
+              <QaOutput results={[focusResult]} />
             </div>
           )}
         </div>

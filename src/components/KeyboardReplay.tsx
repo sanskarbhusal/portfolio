@@ -1,15 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { gsap } from 'gsap'
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import QaOutput, { type QaResult } from './QaOutput'
 
 const phases = {
-  ready: 'Replay both versions to see where focus goes.',
-  before: 'Before the fix. The project opens.',
-  link: 'Tab moves focus to the link inside.',
-  lost: 'Escape closes the panel. Focus is lost.',
-  after: 'After the fix. Focus starts on the link again.',
-  restored: 'Escape closes the panel. Focus returns to the project button.',
-} as const
+  ready: { label: 'READY', message: 'Replay both versions to see where focus goes.' },
+  before: { label: 'RUN', message: 'Before the fix. The project opens.' },
+  link: { label: 'RUN', message: 'Tab moves focus to the link inside.' },
+  lost: { label: 'FAIL', message: 'Escape closes the panel. Focus is lost.' },
+  after: { label: 'RUN', message: 'After the fix. Focus starts on the link again.' },
+  restored: { label: 'PASS', message: 'Escape closes the panel. Focus returns to the project button.' },
+} satisfies Record<string, QaResult>
 
 interface KeyboardReplayProps {
   playing: boolean
@@ -57,10 +58,10 @@ export default function KeyboardReplay({ playing, gsapEngine }: KeyboardReplayPr
 
   if (!gsapEngine) {
     return (
-      <div role="status" className="qa-replay-summary">
-        <p><strong>Before the fix</strong> {phases.lost}</p>
-        <p><strong>After the fix</strong> {phases.restored}</p>
-      </div>
+      <QaOutput results={[
+        { ...phases.lost, message: `Before the fix. ${phases.lost.message}` },
+        { ...phases.restored, message: `After the fix. ${phases.restored.message}` },
+      ]} />
     )
   }
 
@@ -75,9 +76,7 @@ export default function KeyboardReplay({ playing, gsapEngine }: KeyboardReplayPr
         </div>
         <div ref={outline} data-restored={phase === 'restored'} className="qa-replay-focus" />
       </div>
-      <p role="status" className="mt-4 min-h-10 text-sm leading-relaxed text-[var(--muted)]">
-        {phases[phase]}
-      </p>
+      <QaOutput results={[phases[phase]]} />
     </>
   )
 }

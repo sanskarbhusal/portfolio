@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Check, Circle, Play, X } from 'lucide-react'
+import QaOutput, { type QaResult } from './QaOutput'
 
 const responses = ['Success', 'Success', 'Server error'] as const
 
 export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean }) {
   const [{ run, received }, setReplay] = useState({ run: 0, received: -1 })
   const finished = received === responses.length
+  const result: QaResult = finished
+    ? { label: 'STOP', message: '2 successful responses. Stopped at the first error.' }
+    : received < 0
+      ? { label: 'READY', message: 'Three requests will be sent together.' }
+      : { label: 'RUN', message: 'Requests sent. Waiting for responses.' }
 
   useEffect(() => {
     if (received < 0 || finished) return
@@ -56,13 +62,7 @@ export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean })
         })}
       </ol>
 
-      <p role="status" className="mt-4 min-h-5 text-sm leading-relaxed text-[var(--muted)]">
-        {finished
-          ? '2 successful responses. Stopped at the first error.'
-          : received < 0
-            ? 'Three requests will be sent together.'
-            : 'Requests sent. Waiting for responses.'}
-      </p>
+      <QaOutput results={[result]} />
     </div>
   )
 }
