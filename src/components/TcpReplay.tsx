@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react'
+import { Check, Circle, Play, X } from 'lucide-react'
+
+const responses = ['Success', 'Success', 'Server error'] as const
+
+export default function TcpReplay({ motionEnabled }: { motionEnabled: boolean }) {
+  const [received, setReceived] = useState(-1)
+  const finished = received === responses.length
+
+  useEffect(() => {
+    if (received < 0 || finished) return
+
+    const timer = window.setTimeout(
+      () => setReceived(motionEnabled ? received + 1 : responses.length),
+      motionEnabled ? 430 : 0,
+    )
+    return () => window.clearTimeout(timer)
+  }, [received, finished, motionEnabled])
+
+  return (
+    <div className="qa-request-replay min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-base font-bold">Simulated request replay</h4>
+        <button
+          type="button"
+          onClick={() => setReceived(motionEnabled ? 0 : responses.length)}
+          className="qa-demo-option inline-flex items-center gap-1.5"
+        >
+          <Play size={13} aria-hidden="true" />
+          {received < 0 ? 'Run sample' : 'Replay sample'}
+        </button>
+      </div>
+
+      <ol aria-label="Simulated requests" className="space-y-2 font-mono text-xs">
+        {responses.map((response, index) => {
+          const settled = received > index
+          const failed = settled && response === 'Server error'
+          const Icon = failed ? X : settled ? Check : Circle
+          const state = failed ? 'error' : settled ? 'success' : received >= 0 ? 'sent' : 'idle'
+
+          return (
+            <li key={index} data-request={state} className="qa-request grid items-center gap-2">
+              <span>Request {index + 1}</span>
+              <span className="qa-request-line" aria-hidden="true" />
+              <span className="qa-request-status inline-flex min-w-[5.5rem] items-center justify-end gap-1 whitespace-nowrap">
+                <Icon size={13} aria-hidden="true" />
+                {settled ? response : received >= 0 ? 'Sent' : 'Ready'}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+
+      <p role="status" className="mt-4 min-h-5 text-sm leading-relaxed text-[var(--muted)]">
+        {finished
+          ? '2 successful responses. Stopped at the first error.'
+          : received < 0
+            ? 'Three requests will be sent together.'
+            : 'Requests sent. Waiting for responses.'}
+      </p>
+    </div>
+  )
+}
