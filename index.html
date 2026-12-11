@@ -4,6 +4,23 @@
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        const page = document.documentElement
+        let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        try {
+          if (localStorage.getItem('sanskar-swiss-theme') === 'dark') page.dataset.theme = 'dark'
+          reducedMotion ||= localStorage.getItem('sanskar-swiss-motion') === 'reduced'
+        } catch {
+          // Storage may be unavailable in restricted contexts.
+        }
+        if (!reducedMotion && !window.location.hash) {
+          performance.mark('portfolio-opening')
+          page.dataset.opening = 'loading'
+        }
+      })()
+    </script>
+    <style>:root{overflow-y:scroll}:root[data-opening] #root{max-height:100dvh;overflow:clip}:root:is([data-opening=loading],[data-opening=ready]) #root{opacity:0}#opening-screen{display:none}:root[data-opening] #opening-screen{z-index:100;box-sizing:border-box;border-top:4px solid var(--accent,#55545e);background:var(--bg,#eeece7);color:var(--ink,#252530);--opening-fade-duration:.6s;--opening-fade-ease:cubic-bezier(.45, 0, .25, 1);place-items:center;padding:1.25rem;font:.9375rem/1.5 ui-monospace,Consolas,monospace;display:grid;position:fixed;inset:0}:root[data-opening][data-theme=dark] #opening-screen{border-color:var(--accent,#b2adb8);background:var(--bg,#15151c);color:var(--ink,#efede7)}.opening-card{box-sizing:border-box;border:1px solid var(--hairline,currentColor);border-radius:.75rem;gap:.85rem;width:min(100%,24rem);padding:clamp(1rem,4vw,1.75rem);display:grid}.opening-title,.opening-status{margin:0}.opening-title{font-weight:700}.opening-status{font-size:.875rem}.opening-track{background:color-mix(in srgb, currentColor 20%, transparent);border-radius:999px;height:.25rem;position:relative;overflow:hidden}.opening-track:before,.opening-track:after{background:var(--qa-pass,currentColor);content:"";position:absolute;inset:0}.opening-track:before{width:40%}.opening-track:after{transform-origin:0}[data-opening=loading] .opening-track:after,:is([data-opening=ready],[data-opening=revealing]) .opening-track:before{visibility:hidden}.opening-ready,:is([data-opening=ready],[data-opening=revealing]) .opening-loading{display:none}:is([data-opening=ready],[data-opening=revealing]) .opening-ready{color:var(--qa-pass,currentColor);display:inline-block}@media (prefers-reduced-motion:no-preference){[data-opening=loading] .opening-track:before{animation:1.3s ease-in-out infinite opening-scan}:is([data-opening=ready],[data-opening=revealing]) .opening-track:after{animation:.36s ease-out both opening-fill}:is([data-opening=ready],[data-opening=revealing]) .opening-ready{animation:.24s ease-out both opening-message}[data-opening=revealing] #opening-screen{animation:opening-fade var(--opening-fade-duration) var(--opening-fade-ease) both}[data-opening=revealing] .opening-card{animation:opening-card-exit var(--opening-fade-duration) var(--opening-fade-ease) both}}@keyframes opening-scan{0%{transform:translate(-100%)}to{transform:translate(250%)}}@keyframes opening-fill{0%{transform:scaleX(.35)}to{transform:scaleX(1)}}@keyframes opening-message{0%{opacity:0;transform:translateY(.15rem)}to{opacity:1;transform:translateY(0)}}@keyframes opening-fade{0%{opacity:1}to{opacity:0}}@keyframes opening-card-exit{to{transform:translateY(-.5rem)}}</style>
     <link rel="canonical" href="https://sanskarbhusal.com.np/" />
     <meta property="og:url" content="https://sanskarbhusal.com.np/" />
     <meta property="og:type" content="website" />
@@ -36,11 +53,21 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://sanskarbhusal.com.np/portfolio-open-graph.jpg">
     <meta name="twitter:image:alt" content="Sanskar Bhusal’s QA Engineer portfolio hero with his portrait and sanskarbhusal.com.np in the lower-right corner.">
-    <script type="module" crossorigin src="/assets/index-DwjR_dSB.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CPNFdP1_.css">
+    <script type="module" crossorigin src="/assets/index-BVrL4n7Q.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CnI3wvSq.css">
   </head>
   <body>
 
+    <div id="opening-screen">
+      <div class="opening-card">
+        <p class="opening-title">Test case · Open portfolio</p>
+        <div class="opening-track" aria-hidden="true"></div>
+        <p class="opening-status" role="status">
+          <span class="opening-loading">Loading portfolio…</span>
+          <span class="opening-ready">PASS · Portfolio ready</span>
+        </p>
+      </div>
+    </div>
     <div id="root"></div>
 
   </body>
