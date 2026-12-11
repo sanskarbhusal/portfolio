@@ -4,9 +4,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 const dist = resolve('dist')
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ context, page }) => {
   // Exercise the Vite production output without starting another server.
-  await page.route('https://portfolio.test/**', async (route) => {
+  await context.route('https://portfolio.test/**', async (route) => {
     const { pathname } = new URL(route.request().url())
     const file = resolve(dist, pathname === '/' ? 'index.html' : `.${pathname}`)
     if (!file.startsWith(`${dist}${sep}`)) return route.abort()
@@ -15,10 +15,10 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('holds the ready message and fades into the portfolio on a mobile reload', async ({ page }) => {
+test('plays the loading animation on the first mobile visit and skips it on reload', async ({ context }) => {
+  const page = await context.newPage()
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.evaluate(() => localStorage.setItem('sanskar-swiss-opening-test', 'seen'))
 
   const { promise, resolve: releaseScripts } = Promise.withResolvers<void>()
   await page.route('**/assets/*.js', async (route) => {
@@ -30,7 +30,7 @@ test('holds the ready message and fades into the portfolio on a mobile reload', 
   const heading = page.getByRole('heading', { level: 1 })
   let phaseTimes
   try {
-    await page.reload({ waitUntil: 'commit' })
+    await page.goto('/', { waitUntil: 'commit' })
     await expect(screen.getByRole('status')).toContainText('Loading portfolio')
     await expect(screen).toBeVisible()
     expect(await screen.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
@@ -65,6 +65,15 @@ test('holds the ready message and fades into the portfolio on a mobile reload', 
   const times = await phaseTimes.jsonValue()
   expect(times.revealing - times.ready).toBeGreaterThanOrEqual(1150)
   expect(times.complete - times.revealing).toBeGreaterThanOrEqual(550)
+
+  await page.reload()
+  await expect(heading).toBeVisible()
+  await expect(screen).toBeHidden()
+  expect(await page.evaluate(() => performance.getEntriesByName('portfolio-opening'))).toEqual([])
+
+  await page.goto('/?returning=1')
+  await expect(heading).toBeVisible()
+  expect(await page.evaluate(() => performance.getEntriesByName('portfolio-opening'))).toEqual([])
 })
 
 test('publishes the canonical page with crawlable production metadata', async ({ page }) => {
