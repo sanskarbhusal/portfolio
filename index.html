@@ -4,6 +4,138 @@
     <!-- figma:head-start -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (() => {
+        const page = document.documentElement
+        let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        try {
+          if (localStorage.getItem('sanskar-swiss-theme') === 'dark') page.dataset.theme = 'dark'
+          reducedMotion ||= localStorage.getItem('sanskar-swiss-motion') === 'reduced'
+        } catch {
+          // Storage may be unavailable in restricted contexts.
+        }
+        if (!reducedMotion && !window.location.hash) {
+          performance.mark('portfolio-opening')
+          page.dataset.opening = 'loading'
+        }
+      })()
+    </script>
+    <style>
+      /* Paint the opening screen before the application CSS and JavaScript load. */
+      :root { overflow-y: scroll; }
+      /* Keep the viewport width steady while the overlay blocks scrolling. */
+      :root[data-opening] #root { max-height: 100dvh; overflow: clip; }
+      :root:is([data-opening='loading'], [data-opening='ready']) #root { opacity: 0; }
+      #opening-screen { display: none; }
+
+      :root[data-opening] #opening-screen {
+        display: grid;
+        position: fixed;
+        z-index: 100;
+        inset: 0;
+        place-items: center;
+        box-sizing: border-box;
+        padding: 1.25rem;
+        border-top: 4px solid var(--accent, #55545e);
+        background: var(--bg, #eeece7);
+        color: var(--ink, #252530);
+        font: 0.9375rem/1.5 ui-monospace, Consolas, monospace;
+        --opening-fade-duration: 600ms;
+        --opening-fade-ease: cubic-bezier(0.45, 0, 0.25, 1);
+      }
+
+      :root[data-opening][data-theme='dark'] #opening-screen {
+        border-color: var(--accent, #b2adb8);
+        background: var(--bg, #15151c);
+        color: var(--ink, #efede7);
+      }
+
+      .opening-card {
+        display: grid;
+        gap: 0.85rem;
+        box-sizing: border-box;
+        width: min(100%, 24rem);
+        padding: clamp(1rem, 4vw, 1.75rem);
+        border: 1px solid var(--hairline, currentColor);
+        border-radius: 0.75rem;
+      }
+
+      .opening-title, .opening-status { margin: 0; }
+      .opening-title { font-weight: 700; }
+      .opening-status { font-size: 0.875rem; }
+
+      .opening-track {
+        position: relative;
+        height: 0.25rem;
+        overflow: hidden;
+        border-radius: 999px;
+        background: color-mix(in srgb, currentColor 20%, transparent);
+      }
+
+      .opening-track::before, .opening-track::after {
+        position: absolute;
+        inset: 0;
+        background: var(--qa-pass, currentColor);
+        content: '';
+      }
+
+      .opening-track::before { width: 40%; }
+      .opening-track::after { transform-origin: left; }
+      [data-opening='loading'] .opening-track::after { visibility: hidden; }
+      :is([data-opening='ready'], [data-opening='revealing']) .opening-track::before { visibility: hidden; }
+
+      .opening-ready, :is([data-opening='ready'], [data-opening='revealing']) .opening-loading { display: none; }
+      :is([data-opening='ready'], [data-opening='revealing']) .opening-ready {
+        display: inline-block;
+        color: var(--qa-pass, currentColor);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        [data-opening='loading'] .opening-track::before {
+          animation: opening-scan 1.3s ease-in-out infinite;
+        }
+
+        :is([data-opening='ready'], [data-opening='revealing']) .opening-track::after {
+          animation: opening-fill 360ms ease-out both;
+        }
+
+        :is([data-opening='ready'], [data-opening='revealing']) .opening-ready {
+          animation: opening-message 240ms ease-out both;
+        }
+
+        [data-opening='revealing'] #opening-screen {
+          animation: opening-fade var(--opening-fade-duration) var(--opening-fade-ease) both;
+        }
+
+        [data-opening='revealing'] .opening-card {
+          animation: opening-card-exit var(--opening-fade-duration) var(--opening-fade-ease) both;
+        }
+      }
+
+      @keyframes opening-scan {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(250%); }
+      }
+
+      @keyframes opening-fill {
+        from { transform: scaleX(0.35); }
+        to { transform: scaleX(1); }
+      }
+
+      @keyframes opening-message {
+        from { opacity: 0; transform: translateY(0.15rem); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes opening-fade {
+        from { opacity: 1; }
+        to { opacity: 0; }
+      }
+
+      @keyframes opening-card-exit {
+        to { transform: translateY(-0.5rem); }
+      }
+    </style>
     <link rel="canonical" href="https://sanskarbhusal.com.np/" />
     <meta property="og:url" content="https://sanskarbhusal.com.np/" />
     <meta property="og:type" content="website" />
@@ -27,6 +159,16 @@
   </head>
   <body>
     <!-- figma:body-start -->
+    <div id="opening-screen">
+      <div class="opening-card">
+        <p class="opening-title">Test case · Open portfolio</p>
+        <div class="opening-track" aria-hidden="true"></div>
+        <p class="opening-status" role="status">
+          <span class="opening-loading">Loading portfolio…</span>
+          <span class="opening-ready">PASS · Portfolio ready</span>
+        </p>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- figma:body-end -->

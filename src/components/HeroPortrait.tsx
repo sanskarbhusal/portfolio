@@ -12,7 +12,7 @@ const detailSteps = [
   { detail: 0.86, hold: 100 },
 ]
 
-export default function HeroPortrait({ motionEnabled }: { motionEnabled: boolean }) {
+export default function HeroPortrait({ motionEnabled, opening }: { motionEnabled: boolean; opening: boolean }) {
   const [decoded, setDecoded] = useState(false)
   const [stage, setStage] = useState<'preview' | 'pixels' | 'photo'>('preview')
   const photoRef = useRef<HTMLImageElement>(null)
@@ -20,7 +20,7 @@ export default function HeroPortrait({ motionEnabled }: { motionEnabled: boolean
   const finished = useRef(false)
 
   useEffect(() => {
-    if (!decoded || finished.current) return
+    if (opening || !decoded || finished.current) return
 
     const finish = () => {
       finished.current = true
@@ -73,7 +73,7 @@ export default function HeroPortrait({ motionEnabled }: { motionEnabled: boolean
     drawStep(0)
     if (!finished.current) setStage('pixels')
     return () => window.clearTimeout(timer)
-  }, [decoded, motionEnabled])
+  }, [decoded, motionEnabled, opening])
 
   return (
     <figure className="portfolio-portrait w-full max-w-[8rem] justify-self-start sm:max-w-[11rem] md:max-w-[19rem] md:justify-self-end lg:max-w-[22rem]">

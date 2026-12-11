@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, Copy, Focus, Mail, Terminal } from 'lucide-react'
 import AccessibilitySettings from './components/AccessibilitySettings'
 import AuditOverlay from './components/AuditOverlay'
@@ -23,6 +23,9 @@ const STORAGE_KEYS = {
 } as const
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+const OPENING_MIN_LOADING_MS = 1350
+const OPENING_READY_HOLD_MS = 1200
+type OpeningPhase = 'loading' | 'ready' | 'revealing'
 type MotionEngine = typeof import('./motion')
 
 function readStorage(key: string): string | null {
@@ -100,6 +103,10 @@ export default function App() {
   )
   const motionEnabled = !systemReducedMotion && !userReducedMotion
   const [motion, setMotion] = useState<MotionEngine | null>(null)
+  const [opening, setOpening] = useState<OpeningPhase | null>(() =>
+    document.documentElement.hasAttribute('data-opening') ? 'loading' : null,
+  )
+  const portfolioVisible = opening === 'revealing' || opening === null
 
   const [auditMode, setAuditMode] = useState(false)
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null)
@@ -155,6 +162,46 @@ export default function App() {
     motion?.ScrollTrigger.refresh()
   }, [largerText, motion])
 
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement
+    if (opening) dataset.opening = opening
+    else delete dataset.opening
+  }, [opening])
+
+  useEffect(() => {
+    if (!opening) return
+
+    const finish = () => setOpening(null)
+    if (!motionEnabled || window.location.hash) {
+      finish()
+      return
+    }
+
+    let cancelled = false
+    let timer: number | undefined
+    if (opening === 'loading') {
+      const started = performance.getEntriesByName('portfolio-opening', 'mark')[0]?.startTime ?? 0
+      const remaining = Math.max(0, OPENING_MIN_LOADING_MS - (performance.now() - started))
+      timer = window.setTimeout(() => setOpening('ready'), remaining)
+    } else if (opening === 'ready') {
+      timer = window.setTimeout(() => setOpening('revealing'), OPENING_READY_HOLD_MS)
+    } else {
+      const fade = document.getElementById('opening-screen')?.getAnimations()[0]
+      const finishFade = () => {
+        if (!cancelled) finish()
+      }
+      if (fade) void fade.finished.then(finishFade, finishFade)
+      else finish()
+    }
+
+    window.addEventListener('hashchange', finish)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      window.removeEventListener('hashchange', finish)
+    }
+  }, [motionEnabled, opening])
+
   // Live viewport dimensions
   useEffect(() => {
     const onResize = () => {
@@ -188,7 +235,7 @@ export default function App() {
 
   useEffect(() => {
     const hero = heroRef.current
-    if (!hero || !motionEnabled || !motion || heroIntroPlayedRef.current) return
+    if (!hero || !portfolioVisible || !motionEnabled || !motion || heroIntroPlayedRef.current) return
 
     heroIntroPlayedRef.current = true
     const { gsap } = motion
@@ -204,11 +251,11 @@ export default function App() {
         }, 0.2)
     }, hero)
     return () => context.revert()
-  }, [motionEnabled, motion])
+  }, [motionEnabled, motion, portfolioVisible])
 
   useEffect(() => {
     const root = rootRef.current
-    if (!root || !motionEnabled || !motion) return
+    if (!root || opening || !motionEnabled || !motion) return
 
     const { gsap, ScrollTrigger } = motion
     const ctx = gsap.context((context) => {
@@ -273,7 +320,7 @@ export default function App() {
     }, root)
 
     return () => ctx.revert()
-  }, [motionEnabled, motion])
+  }, [motionEnabled, motion, opening])
 
   const handleCopyEmail = async () => {
     const copied = await copyToClipboard(SITE_PROFILE.email)
@@ -288,6 +335,8 @@ export default function App() {
     <div
       id="top"
       ref={rootRef}
+      inert={opening !== null}
+      aria-hidden={opening !== null || undefined}
       data-audit={auditMode ? 'true' : 'false'}
       data-motion={motionEnabled ? 'on' : 'reduced'}
       className="min-h-screen border-t-4 border-[var(--accent)] bg-[var(--bg)] text-[var(--ink)]"
@@ -395,7 +444,7 @@ export default function App() {
               </div>
             </div>
 
-            <HeroPortrait motionEnabled={motionEnabled} />
+            <HeroPortrait motionEnabled={motionEnabled} opening={!portfolioVisible} />
           </section>
 
           <section

@@ -15,6 +15,58 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
+test('holds the ready message and fades into the portfolio on a mobile reload', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => localStorage.setItem('sanskar-swiss-opening-test', 'seen'))
+
+  const { promise, resolve: releaseScripts } = Promise.withResolvers<void>()
+  await page.route('**/assets/*.js', async (route) => {
+    await promise
+    await route.fallback()
+  })
+
+  const screen = page.locator('#opening-screen')
+  const heading = page.getByRole('heading', { level: 1 })
+  let phaseTimes
+  try {
+    await page.reload({ waitUntil: 'commit' })
+    await expect(screen.getByRole('status')).toContainText('Loading portfolio')
+    await expect(screen).toBeVisible()
+    expect(await screen.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+    await expect(heading).toBeHidden()
+
+    phaseTimes = await page.evaluateHandle(() => {
+      const times: Record<string, number> = {}
+      const root = document.documentElement
+      const observer = new MutationObserver(() => {
+        const phase = root.dataset.opening
+        times[phase ?? 'complete'] = performance.now()
+        if (!phase) observer.disconnect()
+      })
+      observer.observe(root, { attributeFilter: ['data-opening'] })
+      return times
+    })
+  } finally {
+    releaseScripts()
+  }
+
+  await expect(screen.getByText('PASS · Portfolio ready')).toBeVisible()
+  await page.waitForFunction(() => {
+    const screen = document.getElementById('opening-screen')!
+    const opacity = Number(getComputedStyle(screen).opacity)
+    return document.documentElement.dataset.opening === 'revealing'
+      && opacity > 0.1 && opacity < 0.9
+      && getComputedStyle(document.getElementById('root')!).opacity === '1'
+  })
+
+  await expect(screen).toBeHidden()
+  await expect(heading).toBeVisible()
+  const times = await phaseTimes.jsonValue()
+  expect(times.revealing - times.ready).toBeGreaterThanOrEqual(1150)
+  expect(times.complete - times.revealing).toBeGreaterThanOrEqual(550)
+})
+
 test('publishes the canonical page with crawlable production metadata', async ({ page }) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://sanskarbhusal.com.np/')
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
@@ -183,6 +235,7 @@ for (const portrait of [
 test('loads the sharp portrait with reduced motion enabled', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
+  await expect(page.locator('html')).not.toHaveAttribute('data-opening')
   const frame = page.locator('[data-portrait-stage]')
   await expect(frame).toHaveAttribute('data-portrait-stage', 'photo')
   await expect(frame.locator('canvas')).toBeHidden()
