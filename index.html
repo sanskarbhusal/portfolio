@@ -14,7 +14,16 @@
         } catch {
           // Storage may be unavailable in restricted contexts.
         }
-        if (!reducedMotion && !window.location.hash) {
+        let visited = false
+        try {
+          const visitKey = 'sanskar-swiss-visited'
+          visited = sessionStorage.getItem(visitKey) === 'true'
+          if (!visited) sessionStorage.setItem(visitKey, 'true')
+        } catch {
+          // The navigation type still identifies reloads when storage is unavailable.
+        }
+        const navigation = performance.getEntriesByType('navigation')[0]
+        if (!visited && navigation?.type !== 'reload' && !reducedMotion && !window.location.hash) {
           performance.mark('portfolio-opening')
           page.dataset.opening = 'loading'
         }
